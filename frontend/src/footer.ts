@@ -1,4 +1,5 @@
-import {ArchiveService, type Status} from "../bindings/enrollsy-archive";
+import {Events} from "@wailsio/runtime";
+import {ArchiveService, type Status, type UpdateState} from "../bindings/enrollsy-archive";
 import {clear, h, icon} from "./dom";
 import {futureTime, plural} from "./format";
 import {onSyncChange, startSync, syncState} from "./children";
@@ -13,8 +14,7 @@ export function appFooter(st: Status): HTMLElement {
             icon("folder", "icon icon-inline"), h("span", {class: "footer-path"}, st.archiveDir)),
         next,
         h("button", {class: "footer-item link footer-feedback", onclick: () => openFeedback(st.email)}, icon("note", "icon icon-inline"), "Send feedback"),
-        h("a", {class: "footer-item footer-version", href: "#/settings/updates", title: "Updates are in Settings"},
-            st.version === "dev" ? "Development build" : `Version ${st.version}`));
+        versionSlot(st));
 
     const paint = async () => {
         const n = await ArchiveService.GetNextCheck();
@@ -84,4 +84,43 @@ function openFeedback(email: string) {
         },
     ]);
     setTimeout(() => text.focus(), 0);
+}
+
+// versionSlot shows the version, or what to do about an update: install an
+// available one, wait for it to install, or restart into it.
+function versionSlot(st: Status): HTMLElement {
+    const slot = h("span", {class: "footer-item footer-version-slot"});
+    const versionLink = () => h("a", {class: "footer-version", href: "#/settings/updates", title: "Updates are in Settings"},
+        st.version === "dev" ? "Development build" : `Version ${st.version}`);
+    const paint = (u: UpdateState) => {
+        clear(slot);
+        const v = u.info?.latest ?? "";
+        if (u.installed) {
+            slot.append(icon("check", "icon icon-inline"),
+                h("button", {class: "footer-cta", title: `Version ${v} is installed`, onclick: () => ArchiveService.Restart()},
+                    "Restart to finish updating"));
+        } else if (u.installing) {
+            slot.append(icon("sync", "icon icon-inline spin"), `Updating to ${v}…`);
+        } else if (u.info?.available) {
+            const btn = h("button", {
+                class: "footer-cta", onclick: () => {
+                    btn.disabled = true;
+                    void ArchiveService.InstallUpdate();
+                },
+            }, `Update to ${v}`);
+            slot.append(versionLink(), " · ", btn);
+        } else {
+            slot.append(versionLink());
+        }
+    };
+    paint({configured: false, checking: false, installing: false, installed: false, info: null} as UpdateState);
+    void ArchiveService.GetUpdateState().then(paint);
+    const off = Events.On("update:state", (ev) => {
+        if (!document.body.contains(slot)) {
+            off();
+            return;
+        }
+        paint(ev.data);
+    });
+    return slot;
 }
