@@ -5,6 +5,7 @@ package demo
 
 import (
 	"fmt"
+	"hash/fnv"
 	"math/rand/v2"
 	"sort"
 	"sync"
@@ -74,7 +75,6 @@ type store struct {
 	mu     sync.Mutex
 	posts  map[string][]post // by enrollment ID
 	checks map[string]int    // first-page requests per enrollment
-	seq    int
 	rng    *rand.Rand
 	loc    *time.Location
 }
@@ -91,9 +91,20 @@ func newStore(now time.Time) *store {
 	return s
 }
 
-func (s *store) id() string {
-	s.seq++
-	return fmt.Sprintf("cdemopost%016x", 0x5eed0000+s.seq)
+// id is made from the post itself, so the same post keeps its ID on every
+// run and on any day the demo is started.
+func id(enrollmentID string, p post) string {
+	h := fnv.New64a()
+	fmt.Fprint(h, enrollmentID, p.At.Unix(), p.Type, p.Label, p.Key, p.Comment)
+	return fmt.Sprintf("cdemopost%016x", h.Sum64())
+}
+
+// dayRand gives each child's day its own fixed randomness, so a day looks
+// the same whenever the demo runs.
+func dayRand(k kid, d time.Time) *rand.Rand {
+	h := fnv.New64a()
+	fmt.Fprint(h, k.EnrollmentID, d.Format("2006-01-02"))
+	return rand.New(rand.NewPCG(h.Sum64(), 0x5eed))
 }
 
 // at is a time on day d between h1:m1 and h2:m2, in the school's zone.
@@ -112,7 +123,7 @@ func (s *store) history(k kid, now time.Time, days int) []post {
 		if p.At.After(now) {
 			return
 		}
-		p.ID, p.Class = s.id(), k.Class
+		p.ID, p.Class = id(k.EnrollmentID, p), k.Class
 		if p.By == (person{}) {
 			p.By = k.Teacher
 		}
@@ -120,6 +131,7 @@ func (s *store) history(k kid, now time.Time, days int) []post {
 	}
 	start := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, s.loc).AddDate(0, 0, -days)
 	for d := start; !d.After(now); d = d.AddDate(0, 0, 1) {
+		s.rng = dayRand(k, d)
 		if d.Weekday() == time.Saturday || d.Weekday() == time.Sunday || s.rng.IntN(20) == 0 {
 			continue // weekends, and the odd day off
 		}
@@ -178,7 +190,8 @@ func (s *store) page(enrollmentID, after string, n int, now time.Time) ([]post, 
 			var fresh []post
 			for i := range 1 + s.rng.IntN(2) {
 				p := s.photo(*k, now.Add(-time.Duration(i+1)*time.Minute).In(s.loc))
-				p.ID, p.Class, p.By = s.id(), k.Class, k.Teacher
+				p.Class, p.By = k.Class, k.Teacher
+				p.ID = id(k.EnrollmentID, p)
 				fresh = append(fresh, p)
 			}
 			s.posts[enrollmentID] = append(fresh, s.posts[enrollmentID]...)

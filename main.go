@@ -99,6 +99,7 @@ func main() {
 			})
 			log.Fatalf("panic: %v\n%s", p.Error, p.StackTrace)
 		},
+		Windows: application.WindowsOptions{AdditionalBrowserArgs: demoBrowserArgs(), WebviewUserDataPath: demoWebviewDir()},
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: false, // keeps running in the menu bar
 		},

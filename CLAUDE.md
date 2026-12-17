@@ -15,7 +15,8 @@ Machine-specific notes (the maintainer's paths and project documentation) are in
 | `internal/creds/` | OS keychain through `zalando/go-keyring` | yes |
 | `internal/cli/` | The headless command line | yes |
 | `internal/exiftag/`, `internal/autostart/`, `internal/updater/` | Photo details (EXIF), start at sign-in, update checks and install | yes |
-| `internal/demo/`, `demo.go` | Demo mode (`--demo`): a made-up school served on 127.0.0.1 from inside the app, with drawn pictures. Uses its own settings folder and keychain service, and sends nothing. All demo names are invented; keep it that way. | yes |
+| `internal/demo/`, `demo.go` | Demo mode (`--demo`): a made-up school served on 127.0.0.1 from inside the app, with drawn pictures. Uses its own settings folder, keychain service and WebView2 data folder, and sends nothing. All demo names are invented; keep it that way. | yes |
+| `scripts/screenshots.mjs`, `scripts/cdp.mjs`, `docs/screenshots/` | README screenshots, taken from a fresh demo through the WebView2 debugging port (`ENROLLSY_ARCHIVE_DEMO_DEBUG_PORT`, demo mode only) | yes |
 | `cmd/enrollsy-sync/` | Plain-Go headless binary; cross-compiles with `go build` | yes |
 | `main.go`, `archiveservice.go`, `background.go`, `children.go`, `settings.go`, `setup.go`, `frontend/`, `build/`, `Taskfile.yml` | Wails v3 desktop app (vanilla TypeScript frontend). `main.go --headless ...` runs the same CLI. | yes |
 | `archive/` | Your family's archive (local only, git-ignored): `<Child>/<YYYY-MM>/<YYYY-MM-DD_HHMMSS>_<type>_<id8>.<ext>`, `<Child>/timeline.md`, `new-items.log`; post JSON in the hidden `.enrollsy-archive/posts/<Child>/<YYYY-MM>/` (visible copies next to photos only if "save raw data" is on) | **no** |

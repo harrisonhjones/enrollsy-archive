@@ -14,6 +14,29 @@ This is an unofficial tool. It is not made by, affiliated with, or endorsed by E
 - Settings for the children being archived, folder, check interval, notifications, light or dark theme, and sign-in.
 - Updates itself from GitHub Releases: it checks once a day, installs new versions in the background and switches over the next time the window is closed and no sync is running. With auto-update off (Settings), it notifies you instead and installs with one click. "What's new" shows the release notes.
 
+## Screenshots
+
+These come from [demo mode](#demo-mode), with a made-up school, children and pictures.
+
+![Your children: one card per child with photo, video, note and daily-report counts](docs/screenshots/home.png)
+
+| | |
+|---|---|
+| ![A child's photos, by month](docs/screenshots/child-photos.png) | ![A child's timeline: naps, meals, check-ins and notes](docs/screenshots/child-timeline.png) |
+| ![Settings](docs/screenshots/settings.png) | |
+
+<details>
+<summary>Setup, step by step</summary>
+
+| | |
+|---|---|
+| ![1. Find your school from its Enrollsy link or name](docs/screenshots/setup-1-school.png) | ![2. Sign in with your Enrollsy email and password](docs/screenshots/setup-2-sign-in.png) |
+| ![3. Choose where the archive goes](docs/screenshots/setup-3-folder.png) | ![4. Choose the children to archive](docs/screenshots/setup-4-children.png) |
+
+</details>
+
+To take them again: start a fresh demo with `ENROLLSY_ARCHIVE_DEMO_DEBUG_PORT=9333`, then run `node scripts/screenshots.mjs` (see the comment at the top of that script).
+
 ## Install
 
 Download the zip for your system from the Releases page of this repository and unzip it:

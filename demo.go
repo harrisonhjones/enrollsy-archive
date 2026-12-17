@@ -2,7 +2,9 @@ package main
 
 import (
 	"os"
+	"path/filepath"
 	"slices"
+	"strconv"
 
 	"enrollsy-archive/internal/autostart"
 	"enrollsy-archive/internal/config"
@@ -32,6 +34,30 @@ func instanceID() string {
 		return "io.github.enrollsy-archive.demo"
 	}
 	return "io.github.enrollsy-archive"
+}
+
+// demoBrowserArgs opens the WebView2 debugging port given in
+// ENROLLSY_ARCHIVE_DEMO_DEBUG_PORT, so screenshots of the demo can be scripted
+// (scripts/screenshots.mjs). Only in demo mode, where there is no real account.
+func demoBrowserArgs() []string {
+	port, err := strconv.Atoi(os.Getenv("ENROLLSY_ARCHIVE_DEMO_DEBUG_PORT"))
+	if !demoMode || err != nil || port <= 1024 || port > 65535 {
+		return nil
+	}
+	return []string{"--remote-debugging-port=" + strconv.Itoa(port), "--remote-allow-origins=http://127.0.0.1:" + strconv.Itoa(port)}
+}
+
+// demoWebviewDir gives the demo its own WebView2 data folder, so it doesn't
+// share the real app's browser process or stored page data. "" otherwise.
+func demoWebviewDir() string {
+	if !demoMode {
+		return ""
+	}
+	d, err := os.UserCacheDir()
+	if err != nil {
+		return ""
+	}
+	return filepath.Join(d, "enrollsy-archive-demo", "webview")
 }
 
 // startDemo keeps the demo apart from a real install: its own settings
