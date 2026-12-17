@@ -295,3 +295,5 @@ body:has(.appfooter) { padding-bottom: var(--footer-h); }
 .dialog:has(.feedback-text) { width: min(600px, 100%); }
 .footer-feedback { margin-left: auto; flex: none; }
 .footer-feedback + .footer-version { margin-left: 0; }
+.check-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: .92rem; cursor: pointer; }
+.check-row input { width: 16px; height: 16px; accent-color: var(--accent); }

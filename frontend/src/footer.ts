@@ -12,7 +12,7 @@ export function appFooter(st: Status): HTMLElement {
         h("button", {class: "footer-item link", title: "Open the archive folder", onclick: () => ArchiveService.OpenFolder("")},
             icon("folder", "icon icon-inline"), h("span", {class: "footer-path"}, st.archiveDir)),
         next,
-        h("button", {class: "footer-item link footer-feedback", onclick: openFeedback}, icon("note", "icon icon-inline"), "Send feedback"),
+        h("button", {class: "footer-item link footer-feedback", onclick: () => openFeedback(st.email)}, icon("note", "icon icon-inline"), "Send feedback"),
         h("a", {class: "footer-item footer-version", href: "#/settings/updates", title: "Updates are in Settings"},
             st.version === "dev" ? "Development build" : `Version ${st.version}`));
 
@@ -50,25 +50,29 @@ export function appFooter(st: Status): HTMLElement {
     return el;
 }
 
-// openFeedback asks for a message and sends it to the developer.
-function openFeedback() {
+// openFeedback asks for a message and sends it to the developer, with the
+// signed-in email for a reply unless the user unticks it.
+function openFeedback(email: string) {
     const text = h("textarea", {
         class: "input feedback-text", rows: 7, maxlength: 5000,
         placeholder: "What's working, what isn't, what you'd like to see…",
     });
+    const withEmail = h("input", {type: "checkbox", checked: true});
+    const emailRow = email
+        ? h("label", {class: "check-row"}, withEmail, h("span", {}, "Send my login (", h("strong", {}, email), ") for follow ups"))
+        : null;
     const err = h("div", {class: "form-error", hidden: true, role: "alert"});
     modal("Send feedback", [
         h("p", {class: "muted small"},
-            "Goes to the developer with the app version and operating system. Don't include passwords. " +
-            "If you'd like a reply, include your email."),
-        text, err,
+            "Goes to the developer with the app version and operating system. Don't include passwords."),
+        text, emailRow, err,
     ], [
         {label: "Cancel", kind: "quiet"},
         {
             label: "Send", kind: "primary", action: async () => {
                 err.hidden = true;
                 try {
-                    await ArchiveService.SubmitFeedback(text.value);
+                    await ArchiveService.SubmitFeedback(text.value, !!email && withEmail.checked);
                 } catch (e) {
                     err.textContent = String(e).replace(/^Error: /, "");
                     err.hidden = false;

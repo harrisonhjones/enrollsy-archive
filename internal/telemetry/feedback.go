@@ -20,9 +20,11 @@ const MaxFeedback = 5000
 var ErrNoKey = errors.New("this copy of the app can't send feedback: it wasn't built with a PostHog key")
 
 // SendFeedback sends a message the user typed as a "feedback" event, with
-// the app version and operating system. The user chose to send it, so it goes
-// even when usage data is off; then it isn't linked to the install ID.
-func (s *Sender) SendFeedback(ctx context.Context, cfg *config.Config, app App, text string) error {
+// the app version and operating system, and the signed-in account's email
+// when withEmail is set (the user ticked "Send my login for follow ups"). The
+// user chose to send it, so it goes even when usage data is off; then it
+// isn't linked to the install ID.
+func (s *Sender) SendFeedback(ctx context.Context, cfg *config.Config, app App, text string, withEmail bool) error {
 	text = strings.TrimSpace(text)
 	if text == "" {
 		return errors.New("write something first")
@@ -40,17 +42,21 @@ func (s *Sender) SendFeedback(ctx context.Context, cfg *config.Config, app App, 
 		id = load(s.State).InstallID
 		mu.Unlock()
 	}
+	props := map[string]any{
+		"message":                 text,
+		"app_version":             app.Version,
+		"app_mode":                app.Mode,
+		"os":                      osName(),
+		"os_version":              osVersion(),
+		"$process_person_profile": false,
+	}
+	if withEmail && cfg != nil && cfg.AccountEmail != "" {
+		props["email"] = cfg.AccountEmail
+	}
 	body, err := json.Marshal(map[string]any{
 		"api_key": s.Key, "event": "feedback", "distinct_id": id,
-		"properties": map[string]any{
-			"message":                 text,
-			"app_version":             app.Version,
-			"app_mode":                app.Mode,
-			"os":                      osName(),
-			"os_version":              osVersion(),
-			"$process_person_profile": false,
-		},
-		"timestamp": time.Now().UTC().Format(time.RFC3339),
+		"properties": props,
+		"timestamp":  time.Now().UTC().Format(time.RFC3339),
 	})
 	if err != nil {
 		return err

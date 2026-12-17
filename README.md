@@ -63,7 +63,7 @@ The app talks to Enrollsy's servers (the GraphQL API and file downloads), loads 
 
 PostHog works out a rough location (country and region) from the connection; the project is set not to store IP addresses. The report never contains names, your email, enrollment IDs, photos, captions or file names. Builds you make yourself send nothing.
 
-"Send feedback" in the footer sends the message you write, with the app version and operating system, to the developer through PostHog. It is sent only when you click Send, even with usage data off (then it isn't linked to your install ID).
+"Send feedback" in the footer sends the message you write, with the app version and operating system, to the developer through PostHog, plus your Enrollsy login email if you leave "Send my login for follow ups" ticked. It is sent only when you click Send, even with usage data off (then it isn't linked to your install ID).
 
 With the same switch on, the app also reports unexpected errors and crashes (not sign-in or connection problems) to PostHog's error tracking: the error message, the part of the app, the code location (stack trace), app version and operating system. Before sending, the message is scrubbed: the archive folder, your home folder and user name, children's names, the school's name, emails, IDs, tokens and file keys are replaced with placeholders. The same error is sent at most once a day, and at most 10 errors a day.
 

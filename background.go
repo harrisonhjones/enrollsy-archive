@@ -538,8 +538,9 @@ func (s *ArchiveService) restart(hidden bool) error {
 }
 
 // SubmitFeedback sends a message the user typed to the developer (PostHog
-// "feedback" event). At most one every 30 seconds.
-func (s *ArchiveService) SubmitFeedback(text string) error {
+// "feedback" event), with the signed-in email if withEmail. At most one every
+// 30 seconds.
+func (s *ArchiveService) SubmitFeedback(text string, withEmail bool) error {
 	s.mu.Lock()
 	if time.Since(s.lastFeedback) < 30*time.Second {
 		s.mu.Unlock()
@@ -549,7 +550,7 @@ func (s *ArchiveService) SubmitFeedback(text string) error {
 	cfg, _, _ := loadConfig()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	if err := s.tele.SendFeedback(ctx, cfg, s.appInfo(), text); err != nil {
+	if err := s.tele.SendFeedback(ctx, cfg, s.appInfo(), text, withEmail); err != nil {
 		return err
 	}
 	s.mu.Lock()
