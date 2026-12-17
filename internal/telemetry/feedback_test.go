@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"enrollsy-archive/internal/config"
 )
@@ -62,5 +63,49 @@ func TestSendFeedback(t *testing.T) {
 	}
 	if len(got) != 2 {
 		t.Errorf("sent %d events, want 2", len(got))
+	}
+}
+
+func TestSendSetupCompleted(t *testing.T) {
+	var got []map[string]any
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		var m map[string]any
+		_ = json.Unmarshal(b, &m)
+		got = append(got, m)
+	}))
+	defer srv.Close()
+	s := &Sender{Host: srv.URL, Key: "phc_test", State: filepath.Join(t.TempDir(), "t.json")}
+	cfg := testConfig(t)
+	app := App{Version: "1.2.3", Mode: "app"}
+
+	if err := s.SendSetupCompleted(context.Background(), cfg, app, 3*time.Minute, "link"); err != nil {
+		t.Fatal(err)
+	}
+	if len(got) != 1 || got[0]["event"] != SetupEvent {
+		t.Fatalf("events: %v", got)
+	}
+	props := got[0]["properties"].(map[string]any)
+	if props["setup_minutes"] != "2-5" || props["school_found_by"] != "link" || props["school_id"] != cfg.CompanyID {
+		t.Errorf("properties: %v", props)
+	}
+	if _, ok := props["email"]; ok {
+		t.Error("setup report must not carry the email")
+	}
+	if id := got[0]["distinct_id"].(string); len(id) != 32 {
+		t.Errorf("distinct_id = %q, want the install ID", id)
+	}
+
+	cfg.Telemetry = config.Ptr(false)
+	if err := s.SendSetupCompleted(context.Background(), cfg, app, time.Minute, "name"); err != nil || len(got) != 1 {
+		t.Errorf("sent with usage data off (err %v, %d events)", err, len(got))
+	}
+}
+
+func TestMinutesBucket(t *testing.T) {
+	for d, want := range map[time.Duration]string{0: "unknown", 90 * time.Second: "<2", 7 * time.Minute: "5-10", time.Hour: "30+"} {
+		if got := minutesBucket(d); got != want {
+			t.Errorf("minutesBucket(%v) = %q, want %q", d, got, want)
+		}
 	}
 }

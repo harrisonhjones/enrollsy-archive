@@ -10,7 +10,6 @@
 package telemetry
 
 import (
-	"bytes"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
@@ -266,32 +265,8 @@ func (s *Sender) SendIfDue(ctx context.Context, cfg *config.Config, app App) err
 	if !st.LastSent.IsZero() && time.Since(st.LastSent) < Every {
 		return nil
 	}
-	body, err := json.Marshal(map[string]any{
-		"api_key":     s.Key,
-		"event":       Event,
-		"distinct_id": st.InstallID,
-		"properties":  Properties(cfg, app, st),
-		"timestamp":   time.Now().UTC().Format(time.RFC3339),
-	})
-	if err != nil {
+	if err := s.post(ctx, Event, st.InstallID, Properties(cfg, app, st)); err != nil {
 		return err
-	}
-	req, err := http.NewRequestWithContext(ctx, http.MethodPost, s.Host+"/i/v0/e/", bytes.NewReader(body))
-	if err != nil {
-		return err
-	}
-	req.Header.Set("Content-Type", "application/json")
-	hc := s.HTTP
-	if hc == nil {
-		hc = &http.Client{Timeout: 20 * time.Second}
-	}
-	resp, err := hc.Do(req)
-	if err != nil {
-		return err
-	}
-	resp.Body.Close()
-	if resp.StatusCode/100 != 2 {
-		return fmt.Errorf("telemetry: HTTP %d", resp.StatusCode)
 	}
 	// Sent: reset the counters, keep the install ID and last good sync.
 	s.update(func(cur *State) {
