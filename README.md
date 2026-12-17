@@ -47,7 +47,7 @@ Logging out removes the settings and the stored credentials. It never deletes th
 
 ## Privacy
 
-The app talks to Enrollsy's servers (the GraphQL API and file downloads), loads your school's logo from where Enrollsy hosts it, and asks GitHub whether a newer release exists. It also sends one anonymous usage report a day to PostHog (see below); nothing else is sent anywhere. Apart from signing in, it only reads from the Enrollsy API, and it pauses between requests to be gentle with the servers. Your photos and data stay on your computer.
+The app talks to Enrollsy's servers (the GraphQL API and file downloads), loads your school's logo from where Enrollsy hosts it, and asks GitHub whether a newer release exists. It also sends anonymous usage reports to PostHog (once a day, and once when setup finishes; see below); nothing else is sent anywhere. Apart from signing in, it only reads from the Enrollsy API, and it pauses between requests to be gentle with the servers. Your photos and data stay on your computer.
 
 ### Anonymous usage reports
 
@@ -60,6 +60,8 @@ The app talks to Enrollsy's servers (the GraphQL API and file downloads), loads 
 - number of children (1, 2, 3 or 4+) and archive size in ranges (posts, photos, videos)
 - which settings are on (photo details, raw data, check interval, notifications, auto-update, theme)
 - how many syncs and updates worked or failed since the last report, and the kind of the last error (sign-in, network, disk, other)
+
+When first-time setup finishes, and only if usage data is left on, the app sends the same report once as "setup completed", plus roughly how long setup took (in ranges) and whether the school was found from a link or by name. Nothing is sent before setup finishes, so the app never reports anything before you've seen the switch.
 
 PostHog works out a rough location (country and region) from the connection; the project is set not to store IP addresses. The report never contains names, your email, enrollment IDs, photos, captions or file names. Builds you make yourself send nothing.
 

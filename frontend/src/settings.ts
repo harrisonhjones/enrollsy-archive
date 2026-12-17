@@ -213,7 +213,7 @@ function paint(body: HTMLElement, s: Settings, ctx: Ctx) {
                 }
                 modal("What's sent", [
                     h("p", {class: "muted small"}, s.telemetry
-                        ? "This is today's report, sent at most once a day. Your rough location is worked out from the connection by the analytics service; your IP address isn't stored."
+                        ? "This is today's report, sent at most once a day. The same report was sent once when setup finished, with how long setup took (a range) and whether the school was found from a link or by name. Your rough location is worked out from the connection by the analytics service; your IP address isn't stored."
                         : "Usage data is off, so nothing is sent. This is what would be sent if it were on."),
                     h("pre", {class: "report-preview"}, text),
                 ], [{label: "Close", kind: "primary"}]);

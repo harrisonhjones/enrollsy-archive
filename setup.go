@@ -1,10 +1,13 @@
 package main
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
+	"time"
 
 	"github.com/wailsapp/wails/v3/pkg/application"
 
@@ -38,15 +41,22 @@ type SetupChild struct {
 func (s *ArchiveService) FindSchool(input string) (*enrollsy.School, error) {
 	ctx, cancel := netCtx()
 	defer cancel()
+	s.mu.Lock()
+	if s.setupStarted.IsZero() {
+		s.setupStarted = time.Now()
+	}
+	s.mu.Unlock()
 	c := enrollsy.New("")
 	if id := config.CompanyIDFrom(input); id != "" {
 		if sc, err := c.SchoolByID(ctx, id); err == nil {
+			s.foundSchoolBy(input)
 			return sc, nil
 		}
 	}
 	for _, slug := range enrollsy.SlugCandidates(input) {
 		sc, err := c.SchoolBySlug(ctx, slug)
 		if err == nil {
+			s.foundSchoolBy(input)
 			return sc, nil
 		}
 		if !errors.Is(err, enrollsy.ErrNoSchool) {
@@ -54,6 +64,17 @@ func (s *ArchiveService) FindSchool(input string) (*enrollsy.School, error) {
 		}
 	}
 	return nil, errors.New("no school found. Try the link from your school's Enrollsy sign-in page")
+}
+
+// foundSchoolBy notes whether the school was found from a link or a name.
+func (s *ArchiveService) foundSchoolBy(input string) {
+	by := "name"
+	if strings.Contains(input, "/") || strings.Contains(strings.ToLower(input), "enrollsy.") {
+		by = "link"
+	}
+	s.mu.Lock()
+	s.schoolFoundBy = by
+	s.mu.Unlock()
 }
 
 // SignIn checks the parent's email and password at the school and returns
@@ -218,7 +239,17 @@ func (s *ArchiveService) FinishSetup(o SetupOptions) error {
 	_ = autostart.Set(o.StartAtLogin) // best effort; changeable in Settings
 	s.mu.Lock()
 	s.pending = nil
+	took, foundBy := time.Since(s.setupStarted), s.schoolFoundBy
+	if s.setupStarted.IsZero() {
+		took = 0
+	}
 	s.mu.Unlock()
 	s.root.Store(abs)
+	go func() { // only if usage data is on (SendSetupCompleted checks)
+		defer s.crashGuard("setup report")
+		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+		defer cancel()
+		_ = s.tele.SendSetupCompleted(ctx, cfg, s.appInfo(), took, foundBy)
+	}()
 	return nil
 }
