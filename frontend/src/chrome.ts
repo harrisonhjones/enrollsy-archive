@@ -2,6 +2,7 @@ import {Browser, Events} from "@wailsio/runtime";
 import {ArchiveService, type Status, type UpdateState} from "../bindings/enrollsy-archive";
 import {clear, h, icon, type Kid} from "./dom";
 import {schoolMonogram} from "./format";
+import {renderMarkdown} from "./markdown";
 
 // The bar at the top of the signed-in screens: who is signed in, at which
 // school, settings, and a clear way to log out. Below it, an update banner
@@ -181,6 +182,6 @@ export function showReleaseNotes(info: ReleaseInfo) {
     if (info.url) buttons.push({label: "View on GitHub", kind: "quiet", action: () => Browser.OpenURL(info.url)});
     buttons.push({label: "Close", kind: "primary"});
     modal(`What's new in ${info.latest}`, [
-        h("div", {class: "release-notes"}, info.notes?.trim() || "This release has no notes."),
+        h("div", {class: "release-notes"}, info.notes?.trim() ? renderMarkdown(info.notes) : "This release has no notes."),
     ], buttons);
 }
