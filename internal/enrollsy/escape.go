@@ -2,9 +2,8 @@ package enrollsy
 
 import "strings"
 
-// QuoteKey percent-encodes a file key like Python's urllib.parse.quote(key,
-// safe=""): everything except ASCII letters, digits and "_.-~" is escaped,
-// including "/".
+// QuoteKey percent-encodes a file key for the /file/ URL: every byte except
+// ASCII letters, digits and "_.-~" is escaped, including "/".
 func QuoteKey(key string) string {
 	const hex = "0123456789ABCDEF"
 	var b strings.Builder

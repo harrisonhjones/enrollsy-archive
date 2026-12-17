@@ -3,40 +3,16 @@
 <head>
   <meta charset="UTF-8"/>
   <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg"/>
   <link rel="stylesheet" href="/style.css"/>
   <title>Enrollsy Archive</title>
+  <script>
+    // Apply the saved theme before anything paints.
+    try { const t = localStorage.getItem("theme"); if (t === "light" || t === "dark") document.documentElement.dataset.theme = t; } catch {}
+  </script>
 </head>
 <body>
-<main>
-  <header>
-    <h1>Enrollsy Archive</h1>
-    <p class="muted" id="summary">Loading…</p>
-  </header>
-
-  <section id="setup" hidden>
-    <h2>Not set up yet</h2>
-    <p>The setup screen is still to come. For now, set up from a terminal:</p>
-    <pre>enrollsy-archive --headless init --company &lt;ID&gt; --archive &lt;folder&gt;
-enrollsy-archive --headless set-login
-enrollsy-archive --headless children --add</pre>
-  </section>
-
-  <section id="main" hidden>
-    <dl>
-      <dt>Archive folder</dt><dd id="dir"></dd>
-      <dt>Children</dt><dd id="kids"></dd>
-      <dt>Sign-in</dt><dd id="auth"></dd>
-    </dl>
-    <div class="actions">
-      <button id="sync">Check for new posts</button>
-      <button id="cancel" class="secondary" hidden>Stop</button>
-    </div>
-    <ul id="progress"></ul>
-    <h2 id="newHead" hidden>New posts</h2>
-    <ul id="newItems"></ul>
-    <p id="error" class="error" hidden></p>
-  </section>
-</main>
+<div id="app"></div>
 <script type="module" src="/src/main.ts"></script>
 </body>
 </html>

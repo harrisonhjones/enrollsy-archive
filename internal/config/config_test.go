@@ -9,13 +9,16 @@ import (
 
 func TestAddChildAndSafeName(t *testing.T) {
 	c := &Config{Children: []Child{{Name: "Sam", EnrollmentID: "e1"}}}
-	if n := c.AddChild("e2", "Ava Rose"); n != "Ava" {
+	if n := c.AddChild("e2", "Ava Rose", "Doe"); n != "Ava" {
 		t.Errorf("got %q", n)
 	}
-	if n := c.AddChild("e3", "sam"); n != "sam-2" {
+	if got := c.Children[len(c.Children)-1].LastName; got != "Doe" {
+		t.Errorf("last name = %q", got)
+	}
+	if n := c.AddChild("e3", "sam", ""); n != "sam-2" {
 		t.Errorf("got %q", n)
 	}
-	if n := c.AddChild("e4", ` "/: `); n != "Child" {
+	if n := c.AddChild("e4", ` "/: `, ""); n != "Child" {
 		t.Errorf("got %q", n)
 	}
 }
@@ -39,5 +42,26 @@ func TestSaveLoad(t *testing.T) {
 	got, err := Load(p)
 	if err != nil || got.Timezone != "Europe/London" || got.Validate() != nil {
 		t.Fatal(got, err)
+	}
+}
+
+func TestMergeSyncResult(t *testing.T) {
+	disk := &Config{Theme: "dark", ParentAccountID: "p1", Children: []Child{
+		{Name: "Ava", EnrollmentID: "e1"}, {Name: "Sam", EnrollmentID: "e2"}}}
+	done := &Config{Theme: "light", ParentAccountID: "p2", Children: []Child{
+		{Name: "Ava", EnrollmentID: "e1", LastSynced: "2026-01-02T03:04:05Z"},
+		{Name: "Sam", EnrollmentID: "e2", LastError: "boom"},
+		{Name: "Gone", EnrollmentID: "e3", LastSynced: "x"}}}
+	disk.MergeSyncResult(done)
+	if disk.Theme != "dark" || disk.ParentAccountID != "p2" || len(disk.Children) != 2 {
+		t.Fatalf("unexpected merge: %+v", disk)
+	}
+	if disk.Children[0].LastSynced != "2026-01-02T03:04:05Z" || disk.Children[1].LastError != "boom" {
+		t.Errorf("sync results not copied: %+v", disk.Children)
+	}
+	done.ParentAccountID = ""
+	disk.MergeSyncResult(done)
+	if disk.ParentAccountID != "p2" {
+		t.Errorf("an empty parent ID must not overwrite: %q", disk.ParentAccountID)
 	}
 }

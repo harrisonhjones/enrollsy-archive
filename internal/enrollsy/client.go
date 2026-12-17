@@ -175,7 +175,8 @@ func (c *Client) Login(ctx context.Context, companyID, email, password string) (
 		if errors.Is(err, ErrAuth) {
 			return "", "", err
 		}
-		return "", "", &AuthError{"password login failed: " + err.Error()}
+		// Network and server errors are not a wrong password; pass them on as they are.
+		return "", "", fmt.Errorf("password login: %w", err)
 	}
 	if out.Auth == nil || out.Auth.Token == "" {
 		c.Token = saved

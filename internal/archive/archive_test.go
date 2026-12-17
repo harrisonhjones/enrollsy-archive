@@ -1,13 +1,18 @@
 package archive
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"image"
+	"image/jpeg"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"enrollsy-archive/internal/exiftag"
 )
 
 // All data here is made up.
@@ -88,12 +93,15 @@ func TestSaveAndTimeline(t *testing.T) {
 	}
 	for _, p := range []string{
 		"Kid/2025-03/2025-03-04_090509_image_12345678.jpg",
-		"Kid/2025-03/2025-03-04_090509_image_12345678.json",
+		".enrollsy-archive/posts/Kid/2025-03/2025-03-04_090509_image_12345678.json",
 		"Kid/2025-03/2025-03-04_133000_custom_zzzzrep1_123456.pdf",
 	} {
 		if _, err := os.Stat(filepath.Join(ar.Root, p)); err != nil {
 			t.Error(err)
 		}
+	}
+	if _, err := os.Stat(filepath.Join(ar.Root, "Kid/2025-03/2025-03-04_090509_image_12345678.json")); err == nil {
+		t.Error("visible JSON written although VisibleJSON is off")
 	}
 	if err := ar.WriteTimeline("Kid"); err != nil {
 		t.Fatal(err)
@@ -135,5 +143,174 @@ func TestTimelineForChildWithoutPosts(t *testing.T) {
 	b, _ := os.ReadFile(filepath.Join(ar.Root, "New", "timeline.md"))
 	if !strings.Contains(string(b), "0 posts.") {
 		t.Errorf("%s", b)
+	}
+}
+
+func TestSummariesAndStats(t *testing.T) {
+	ar := &Archive{Root: t.TempDir(), Loc: ny(t)}
+	dl := &fakeDL{}
+	ctx := context.Background()
+	for _, raw := range []string{photo, report, checkIn} {
+		if _, _, err := ar.Save(ctx, dl, "Kid", json.RawMessage(raw)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	posts, err := ar.Summaries("Kid")
+	if err != nil || len(posts) != 3 {
+		t.Fatal(len(posts), err)
+	}
+	if posts[0].Category != CatActivity || posts[2].Category != CatPhoto {
+		t.Errorf("categories %q %q", posts[0].Category, posts[2].Category)
+	}
+	p := posts[2]
+	if len(p.Media) != 1 || p.Media[0].Kind != "image" || p.Media[0].Path != "Kid/2025-03/2025-03-04_090509_image_12345678.jpg" {
+		t.Errorf("media %+v", p.Media)
+	}
+	if p.By != "Ann Teacher" || p.Class != "Otters" || p.Comment != "Painting today!" {
+		t.Errorf("summary %+v", p)
+	}
+	st := StatsOf(posts)
+	if st.Total != 3 || st.Photos != 1 || st.Activities != 2 || st.Newest != posts[0].Time {
+		t.Errorf("stats %+v", st)
+	}
+	if empty, err := ar.Summaries("Nobody"); err != nil || len(empty) != 0 {
+		t.Errorf("missing child: %v %v", empty, err)
+	}
+}
+
+// jpegDL "downloads" a small real JPEG.
+type jpegDL struct{}
+
+func (jpegDL) Download(_ context.Context, key, dest string, when time.Time) (bool, error) {
+	var buf bytes.Buffer
+	_ = jpeg.Encode(&buf, image.NewGray(image.Rect(0, 0, 8, 8)), nil)
+	if err := os.WriteFile(dest, buf.Bytes(), 0o644); err != nil {
+		return false, err
+	}
+	return true, os.Chtimes(dest, when, when)
+}
+
+func TestExifOnDownload(t *testing.T) {
+	ar := &Archive{Root: t.TempDir(), Loc: ny(t), WriteEXIF: true}
+	if _, _, err := ar.Save(context.Background(), jpegDL{}, "Kid", json.RawMessage(photo)); err != nil {
+		t.Fatal(err)
+	}
+	got, err := exiftag.Read(filepath.Join(ar.Root, "Kid/2025-03/2025-03-04_090509_image_12345678.jpg"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got["Artist"] != "Ann Teacher" || got["XPComment"] != "Painting today!\nClass: Otters\nPosted by Ann Teacher" ||
+		got["XPKeywords"] != "Kid;Otters" || got["DateTimeOriginal"] != "2025:03:04 09:05:09" {
+		t.Errorf("exif %q", got)
+	}
+}
+
+func TestReconcileAndBackfill(t *testing.T) {
+	root := t.TempDir()
+	// An archive saved with visible JSON on and photo details off.
+	first := &Archive{Root: root, Loc: ny(t), VisibleJSON: true}
+	if _, _, err := first.Save(context.Background(), jpegDL{}, "Kid", json.RawMessage(photo)); err != nil {
+		t.Fatal(err)
+	}
+	visible := filepath.Join(root, "Kid/2025-03/2025-03-04_090509_image_12345678.json")
+	if _, err := os.Stat(visible); err != nil {
+		t.Fatal("visible JSON should exist:", err)
+	}
+
+	// Switch visible JSON off and photo details on.
+	ar := &Archive{Root: root, Loc: ny(t), WriteEXIF: true}
+	n, err := ar.Reconcile("Kid")
+	if err != nil || n != 1 {
+		t.Fatalf("reconcile: %d %v", n, err)
+	}
+	if _, err := os.Stat(visible); err == nil {
+		t.Error("visible JSON not removed")
+	}
+	if posts, _ := ar.Posts("Kid"); len(posts) != 1 {
+		t.Fatalf("store has %d posts", len(posts))
+	}
+	if !ar.NeedsExifBackfill("Kid") {
+		t.Fatal("backfill should be needed")
+	}
+	if tagged, err := ar.TagExisting("Kid", nil); err != nil || tagged != 1 {
+		t.Fatalf("tag existing: %d %v", tagged, err)
+	}
+	if ar.NeedsExifBackfill("Kid") {
+		t.Error("backfill still needed after running")
+	}
+	got, _ := exiftag.Read(filepath.Join(root, "Kid/2025-03/2025-03-04_090509_image_12345678.jpg"))
+	if got["Artist"] != "Ann Teacher" {
+		t.Errorf("exif %q", got)
+	}
+	// Photo details switched off and on again tag everything once more.
+	ar.WriteEXIF = false
+	if err := ar.ForgetExifTagged("Kid"); err != nil {
+		t.Fatal(err)
+	}
+	ar.WriteEXIF = true
+	if !ar.NeedsExifBackfill("Kid") {
+		t.Error("backfill should be needed again")
+	}
+	// Turning visible JSON back on restores the copies.
+	ar.VisibleJSON = true
+	if n, err := ar.Reconcile("Kid"); err != nil || n != 1 {
+		t.Fatalf("reconcile on: %d %v", n, err)
+	}
+	if _, err := os.Stat(visible); err != nil {
+		t.Error("visible JSON not restored")
+	}
+	if n, err := ar.Reconcile("Kid"); err != nil || n != 0 {
+		t.Errorf("second reconcile: %d %v", n, err)
+	}
+}
+
+func TestReconcileKeepsVisibleJSONWithoutStoredCopy(t *testing.T) {
+	root := t.TempDir()
+	lone := filepath.Join(root, "Kid", "2025-03", "x.json")
+	if err := os.MkdirAll(filepath.Dir(lone), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(lone, []byte("{}"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	ar := &Archive{Root: root, Loc: ny(t)}
+	if n, err := ar.Reconcile("Kid"); err != nil || n != 0 {
+		t.Fatalf("reconcile: %d %v", n, err)
+	}
+	if _, err := os.Stat(lone); err != nil {
+		t.Error("a visible file with no stored copy must not be removed")
+	}
+}
+
+func TestNamesFromServerDataAreSanitised(t *testing.T) {
+	loc := ny(t)
+	a := &Activity{ID: "ck../..\\evil", Type: "IM/AGE:x", VisibleCreatedAt: "2025-03-04T14:05:09Z",
+		File: &FileRef{Key: "a/b.JP/G"},
+		CustomFormInstances: []struct {
+			CustomFieldInstances []struct {
+				Value       json.RawMessage `json:"value"`
+				Files       []FileRef       `json:"files"`
+				CustomField struct {
+					ID string `json:"id"`
+				} `json:"customField"`
+			} `json:"customFieldInstances"`
+		}{{CustomFieldInstances: []struct {
+			Value       json.RawMessage `json:"value"`
+			Files       []FileRef       `json:"files"`
+			CustomField struct {
+				ID string `json:"id"`
+			} `json:"customField"`
+		}{{Files: []FileRef{{ID: "..//x1", Key: "k.pdf"}}}}}}}
+	if got := a.BaseName(loc); got != "2025-03-04_090509_imagex_ckevil" {
+		t.Errorf("base %q", got)
+	}
+	if got := Ext("dir/file.p?d/f"); got != "" {
+		t.Errorf("ext %q", got)
+	}
+	if got := Ext("x.Tar_GZ"); got != ".tar_gz" {
+		t.Errorf("ext %q", got)
+	}
+	if f := a.Files(); len(f) != 2 || f[1].Suffix != "_x1" {
+		t.Errorf("files %+v", f)
 	}
 }

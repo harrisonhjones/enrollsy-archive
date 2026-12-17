@@ -1,9 +1,9 @@
-// Package archive writes the on-disk archive, in the same layout as the Python
-// prototype so existing archives carry over:
+// Package archive writes the on-disk archive:
 //
 //	<root>/<Child>/<YYYY-MM>/<YYYY-MM-DD_HHMMSS>_<type>_<id8>.<ext|json>
 //	<root>/<Child>/timeline.md
 //	<root>/new-items.log
+//	<root>/.enrollsy-archive/posts/<Child>/<YYYY-MM>/<base>.json  (post data)
 package archive
 
 import (
@@ -83,25 +83,60 @@ func (a *Activity) Time(loc *time.Location) time.Time {
 	return t.In(loc)
 }
 
-// BaseName is "<YYYY-MM-DD_HHMMSS>_<type>_<last 8 of id>".
-func (a *Activity) BaseName(loc *time.Location) string {
-	id := a.ID
-	if len(id) > 8 {
-		id = id[len(id)-8:]
+// nameSafe keeps only the characters that may appear in a file name part built
+// from server data: ASCII letters, digits and underscore. If lower is true,
+// letters are lower-cased; otherwise case is kept, so IDs that already work
+// keep their names.
+func nameSafe(s string, lower bool) string {
+	var b strings.Builder
+	for _, r := range s {
+		switch {
+		case r >= 'a' && r <= 'z', r >= '0' && r <= '9', r == '_':
+			b.WriteRune(r)
+		case r >= 'A' && r <= 'Z':
+			if lower {
+				r += 'a' - 'A'
+			}
+			b.WriteRune(r)
+		}
 	}
-	return fmt.Sprintf("%s_%s_%s", a.Time(loc).Format("2006-01-02_150405"), strings.ToLower(a.Type), id)
+	return b.String()
+}
+
+// lastN is the last n bytes of s, or all of s if it is shorter.
+func lastN(s string, n int) string {
+	if len(s) > n {
+		return s[len(s)-n:]
+	}
+	return s
+}
+
+// BaseName is "<YYYY-MM-DD_HHMMSS>_<type>_<last 8 of id>". The type and ID
+// come from the server, so they are reduced to letters, digits and underscore.
+func (a *Activity) BaseName(loc *time.Location) string {
+	typ := nameSafe(a.Type, true)
+	if typ == "" {
+		typ = "unknown"
+	}
+	id := lastN(nameSafe(a.ID, false), 8)
+	if id == "" {
+		id = "unknown"
+	}
+	return fmt.Sprintf("%s_%s_%s", a.Time(loc).Format("2006-01-02_150405"), typ, id)
 }
 
 // Label is the post's display label: the definition label, or the type in
-// Python str.title() form (CHECK_IN -> Check_In).
+// title case (CHECK_IN -> Check_In).
 func (a *Activity) Label() string {
 	if a.Definition != nil && a.Definition.Label != "" {
 		return a.Definition.Label
 	}
-	return pyTitle(a.Type)
+	return titleCase(a.Type)
 }
 
-func pyTitle(s string) string {
+// titleCase upper-cases the first letter of each run of letters and
+// lower-cases the rest.
+func titleCase(s string) string {
 	var b strings.Builder
 	prevLetter := false
 	for _, r := range s {
@@ -134,25 +169,36 @@ func (a *Activity) Files() []AttachedFile {
 	for _, fi := range a.CustomFormInstances {
 		for _, ci := range fi.CustomFieldInstances {
 			for _, f := range ci.Files {
-				id := f.ID
-				if len(id) > 6 {
-					id = id[len(id)-6:]
-				}
-				out = append(out, AttachedFile{Key: f.Key, Suffix: "_" + id})
+				out = append(out, AttachedFile{Key: f.Key, Suffix: "_" + lastN(nameSafe(f.ID, false), 6)})
 			}
 		}
 	}
 	return out
 }
 
-// Ext is the lower-case extension (with dot) of the key's last path part.
+// Ext is the lower-case extension (with dot) of the key's last path part,
+// reduced to letters and digits since the key comes from the server. It is ""
+// when there is none.
 func Ext(key string) string {
 	name := key[strings.LastIndex(key, "/")+1:]
 	i := strings.LastIndex(name, ".")
 	if i < 0 {
 		return ""
 	}
-	return "." + strings.ToLower(name[i+1:])
+	ext := nameSafe(name[i+1:], true)
+	if ext == "" {
+		return ""
+	}
+	return "." + ext
+}
+
+// Author is who posted: the director who created it, else the post's director.
+// It is nil when neither is set.
+func (a *Activity) Author() *Person {
+	if a.CreatedByDirector != nil {
+		return a.CreatedByDirector
+	}
+	return a.Director
 }
 
 // CustomFieldLines renders filled-in form fields as "- Label: value".

@@ -63,8 +63,48 @@ func Token(ctx context.Context, store creds.Store, c *enrollsy.Client, cfg *conf
 	return tok, nil
 }
 
+// ArchiveFor is the archive a config describes, with its options.
+func ArchiveFor(cfg *config.Config) *archive.Archive {
+	loc, err := cfg.Location()
+	if err != nil {
+		loc = time.Local
+	}
+	return &archive.Archive{Root: cfg.ArchiveDir, Loc: loc, VisibleJSON: cfg.SaveRawJSON, WriteEXIF: cfg.ExifOn()}
+}
+
+// Maintain brings existing files in line with the settings before a sync:
+// removes or restores visible JSON copies, and tags existing photos once when EXIF is
+// on. say (may be nil) gets short progress messages.
+func Maintain(ar *archive.Archive, child string, say func(string)) error {
+	if say == nil {
+		say = func(string) {}
+	}
+	if n, err := ar.Reconcile(child); err != nil {
+		return fmt.Errorf("tidying post data: %w", err)
+	} else if n > 0 {
+		say(fmt.Sprintf("Tidied %d post data files", n))
+	}
+	if !ar.WriteEXIF {
+		// Forget that photos were tagged, so turning the option back on tags
+		// everything again, including photos that arrived while it was off.
+		if err := ar.ForgetExifTagged(child); err != nil {
+			return fmt.Errorf("adding photo details: %w", err)
+		}
+	}
+	if ar.NeedsExifBackfill(child) {
+		_, err := ar.TagExisting(child, func(done, total int) {
+			say(fmt.Sprintf("Adding photo details: %d of %d", done, total))
+		})
+		if err != nil {
+			return fmt.Errorf("adding photo details: %w", err)
+		}
+	}
+	return nil
+}
+
 // Progress reports sync events; any field may be nil.
 type Progress struct {
+	Note    func(child, msg string) // maintenance messages
 	Page    func(child string, page int)
 	NewPost func(child string, a *archive.Activity)
 	Done    func(child string, newCount, pages int)
@@ -83,17 +123,32 @@ type Result struct {
 }
 
 // Sync walks each child's timeline, newest first, saving posts. Unless
-// opts.Full, it stops at the first page with nothing new.
+// opts.Full, it stops at the first page with nothing new. It sets each child's
+// LastSynced or LastError in cfg; the caller saves cfg.
 func Sync(ctx context.Context, c *enrollsy.Client, cfg *config.Config, opts Options) (*Result, error) {
 	if err := cfg.Validate(); err != nil {
 		return nil, err
 	}
-	loc, _ := cfg.Location()
-	ar := &archive.Archive{Root: cfg.ArchiveDir, Loc: loc}
+	ar := ArchiveFor(cfg)
 	res := &Result{NewByChild: map[string]int{}}
 	var firstErr error
-	for _, ch := range cfg.Children {
+	for i := range cfg.Children {
+		ch := cfg.Children[i]
 		if ch.Name == "" || ch.EnrollmentID == "" {
+			continue
+		}
+		var say func(string)
+		if opts.Progress.Note != nil {
+			say = func(m string) { opts.Progress.Note(ch.Name, m) }
+		}
+		if err := Maintain(ar, ch.Name, say); err != nil {
+			cfg.Children[i].LastError = err.Error()
+			if opts.Progress.Done != nil {
+				opts.Progress.Done(ch.Name, 0, 0)
+			}
+			if firstErr == nil {
+				firstErr = fmt.Errorf("%s: %w", ch.Name, err)
+			}
 			continue
 		}
 		n, pages, lines, err := syncChild(ctx, c, cfg, ar, ch, opts)
@@ -101,6 +156,13 @@ func Sync(ctx context.Context, c *enrollsy.Client, cfg *config.Config, opts Opti
 		res.NewLines = append(res.NewLines, lines...)
 		if err == nil {
 			err = ar.WriteTimeline(ch.Name)
+		}
+		// Record the outcome; the caller saves cfg.
+		if err == nil {
+			cfg.Children[i].LastSynced = time.Now().Format(time.RFC3339)
+			cfg.Children[i].LastError = ""
+		} else if ctx.Err() == nil {
+			cfg.Children[i].LastError = err.Error()
 		}
 		if opts.Progress.Done != nil {
 			opts.Progress.Done(ch.Name, n, pages)

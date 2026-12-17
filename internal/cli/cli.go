@@ -17,12 +17,16 @@ import (
 
 	"golang.org/x/term"
 
-	"enrollsy-archive/internal/archive"
 	"enrollsy-archive/internal/config"
 	"enrollsy-archive/internal/creds"
 	"enrollsy-archive/internal/enrollsy"
 	"enrollsy-archive/internal/syncer"
+	"enrollsy-archive/internal/telemetry"
 )
+
+// Version is shown in usage reports; the binaries set it from their own
+// build-time version.
+var Version = "dev"
 
 const usage = `enrollsy-archive: keep a local archive of an Enrollsy parent timeline.
 
@@ -30,8 +34,9 @@ Usage:
   enrollsy-archive [--config FILE] <command> [flags]
 
 Commands:
-  init --company ID-OR-LINK --archive DIR [--timezone TZ] [--from OLD-CONFIG]
-                       create the config (--from copies a prototype config.json)
+  init --company ID-OR-LINK --archive DIR [--timezone TZ]
+                       create the config; the school's name and time zone are
+                       looked up from Enrollsy
   set-login            store email and password in the OS keychain, test them,
                        and list the children found
   children [--add]     list the children's active enrollments; --add puts new
@@ -63,7 +68,7 @@ func Run(args []string, stdout, stderr io.Writer) int {
 	var err error
 	switch rest[0] {
 	case "init":
-		err = e.init(rest[1:])
+		err = e.init(ctx, rest[1:])
 	case "set-login":
 		err = e.setLogin(ctx)
 	case "children":
@@ -113,34 +118,32 @@ func (e *env) load() (*config.Config, error) {
 	return cfg, err
 }
 
-func (e *env) init(args []string) error {
+func (e *env) init(ctx context.Context, args []string) error {
 	fs := flag.NewFlagSet("init", flag.ContinueOnError)
 	company := fs.String("company", "", "the school's company ID, or a link that contains it")
 	dir := fs.String("archive", "", "archive folder")
-	tz := fs.String("timezone", "", "time zone for file names (default America/New_York)")
-	from := fs.String("from", "", "prototype config.json to copy company, time zone and children from")
+	tz := fs.String("timezone", "", "time zone for file names (default: the school's)")
 	if err := fs.Parse(args); err != nil {
 		return err
 	}
 	cfg := &config.Config{}
-	if *from != "" {
-		old, err := config.Load(*from)
-		if err != nil {
-			return err
+	id := config.CompanyIDFrom(*company)
+	if id == "" {
+		return errors.New("no company ID found in --company")
+	}
+	cfg.CompanyID = id
+	cfg.Timezone = *tz
+	// The school's name, logo and time zone come from Enrollsy, like the
+	// setup wizard in the desktop app. The lookup needs no sign-in.
+	if sc, err := enrollsy.New("").SchoolByID(ctx, id); err != nil {
+		fmt.Fprintf(e.out, "Couldn't look up the school (%v); continuing without its name.\n", err)
+	} else {
+		cfg.SchoolName, cfg.SchoolSlug, cfg.SchoolLogo = sc.Name, sc.Slug, sc.LogoURL
+		if cfg.Timezone == "" {
+			cfg.Timezone = sc.TimeZone
 		}
-		cfg = old
 	}
-	if *company != "" {
-		id := config.CompanyIDFrom(*company)
-		if id == "" {
-			return errors.New("no company ID found in --company")
-		}
-		cfg.CompanyID = id
-	}
-	if *tz != "" {
-		cfg.Timezone = *tz
-	}
-	if cfg.Timezone == "" {
+	if _, err := cfg.Location(); err != nil || cfg.Timezone == "" {
 		cfg.Timezone = "America/New_York"
 	}
 	if *dir != "" {
@@ -156,7 +159,7 @@ func (e *env) init(args []string) error {
 	if err := cfg.Save(e.cfgPath); err != nil {
 		return err
 	}
-	fmt.Fprintf(e.out, "Saved %s (%d children).\n", e.cfgPath, len(cfg.Children))
+	fmt.Fprintf(e.out, "Saved %s.\n", e.cfgPath)
 	return nil
 }
 
@@ -175,18 +178,22 @@ func (e *env) setLogin(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("reading the password needs a terminal: %w", err)
 	}
-	if err := creds.SetLogin(e.store, creds.Login{Email: email, Password: string(pw)}); err != nil {
-		return err
-	}
+	// Test the login first, so a typo never replaces a working one.
 	c := enrollsy.New("")
 	pid, tok, err := c.Login(ctx, cfg.CompanyID, email, string(pw))
 	if err != nil {
-		return fmt.Errorf("saved, but the test login failed: %w", err)
+		return fmt.Errorf("login failed, nothing saved: %w", err)
+	}
+	if err := creds.SetLogin(e.store, creds.Login{Email: email, Password: string(pw)}); err != nil {
+		return err
 	}
 	if err := creds.SetToken(e.store, tok); err != nil {
 		return err
 	}
-	cfg.ParentAccountID = pid
+	cfg.AccountEmail = email
+	if pid != "" {
+		cfg.ParentAccountID = pid
+	}
 	if err := cfg.Save(e.cfgPath); err != nil {
 		return err
 	}
@@ -261,7 +268,7 @@ func (e *env) listChildren(ctx context.Context, c *enrollsy.Client, cfg *config.
 		if n, ok := known[en.ID]; ok {
 			state = "archived as " + n
 		} else if add {
-			name := cfg.AddChild(en.ID, en.FirstName)
+			name := cfg.AddChild(en.ID, en.FirstName, en.LastName)
 			state = "added as " + name
 			added++
 		}
@@ -296,11 +303,25 @@ func (e *env) tokenInfo() error {
 	return nil
 }
 
-func (e *env) sync(ctx context.Context, full bool) error {
+func (e *env) sync(ctx context.Context, full bool) (err error) {
 	cfg, err := e.load()
 	if err != nil {
 		return err
 	}
+	// Count the outcome and send the daily usage report if it's due and on.
+	tele := telemetry.Default()
+	defer func() {
+		tele.RecordSync(err)
+		app := telemetry.App{Version: Version, Mode: "cli"}
+		if telemetry.Reportable(err) {
+			ectx, ecancel := context.WithTimeout(context.Background(), 20*time.Second)
+			_ = tele.CaptureError(ectx, cfg, app, telemetry.Problem{Where: "sync", Err: err, Handled: true})
+			ecancel()
+		}
+		tctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+		defer cancel()
+		_ = tele.SendIfDue(tctx, cfg, app)
+	}()
 	c, err := e.client(ctx, cfg)
 	if err != nil {
 		return err
@@ -311,13 +332,21 @@ func (e *env) sync(ctx context.Context, full bool) error {
 			Done: func(child string, n, pages int) {
 				fmt.Fprintf(e.out, "%s: %d new (%d page(s) checked)\n", child, n, pages)
 			},
-			NewPost: func(child string, a *archive.Activity) {},
 		},
 	})
 	if res != nil {
 		for _, l := range res.NewLines {
 			fmt.Fprintln(e.out, "  +", l)
 		}
+	}
+	// Merge the outcome into the file as it is now, in case settings changed
+	// while the sync ran (for example from the desktop app).
+	if disk, lerr := config.Load(e.cfgPath); lerr == nil {
+		disk.MergeSyncResult(cfg)
+		cfg = disk
+	}
+	if serr := cfg.Save(e.cfgPath); err == nil {
+		err = serr
 	}
 	return err
 }

@@ -1,0 +1,95 @@
+# Builds the desktop app for each platform when a version tag (v1.2.3) is
+# pushed, and publishes a GitHub release. The app's updater looks for assets
+# named enrollsy-archive_<os>_<arch>.zip and checks them against checksums.txt,
+# so keep those names.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: windows-latest, goos: windows, arch: amd64, exe: enrollsy-archive.exe }
+          - { runner: macos-latest, goos: darwin, arch: arm64, exe: enrollsy-archive }
+          - { runner: macos-15-intel, goos: darwin, arch: amd64, exe: enrollsy-archive }
+          - { runner: ubuntu-24.04, goos: linux, arch: amd64, exe: enrollsy-archive }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Linux build dependencies
+        if: matrix.goos == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev
+      - name: Install Wails
+        run: go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
+      # The root package embeds frontend/dist, which does not exist before the
+      # build below, so only the internal packages are tested here; run
+      # `go test ./...` locally after `wails3 build`.
+      - name: Test
+        run: go test ./internal/...
+      - name: Build
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          # Usage reports go to PostHog. Set the repository variables POSTHOG_HOST
+          # (e.g. https://eu.i.posthog.com) and POSTHOG_KEY (the project API key,
+          # which is public by design). Without them, builds send nothing.
+          TELE="-X enrollsy-archive/internal/telemetry.Host=${{ vars.POSTHOG_HOST }} -X enrollsy-archive/internal/telemetry.Key=${{ vars.POSTHOG_KEY }}"
+          LDFLAGS="-X main.version=$VERSION -X main.updateRepo=${{ github.repository }} $TELE"
+          if [ "${{ matrix.goos }}" = darwin ]; then
+            wails3 task darwin:package EXTRA_LDFLAGS="$LDFLAGS"
+          else
+            wails3 build EXTRA_LDFLAGS="$LDFLAGS"
+          fi
+          go build -trimpath -ldflags "-s -w -X main.version=$VERSION $TELE" -o "bin/enrollsy-sync${{ matrix.goos == 'windows' && '.exe' || '' }}" ./cmd/enrollsy-sync
+      - name: Package
+        shell: bash
+        run: |
+          mkdir -p dist
+          name="enrollsy-archive_${{ matrix.goos }}_${{ matrix.arch }}"
+          cd bin
+          if [ "${{ matrix.goos }}" = windows ]; then
+            7z a "../dist/$name.zip" "${{ matrix.exe }}"
+            7z a "../dist/enrollsy-sync_${{ matrix.goos }}_${{ matrix.arch }}.cli.zip" enrollsy-sync.exe
+          else
+            # The updater replaces the bare executable; the .app is for new installs.
+            if [ "${{ matrix.goos }}" = darwin ]; then
+              exe="$(find . -path '*.app/Contents/MacOS/*' -type f | head -1)"
+              cp "$exe" "${{ matrix.exe }}"
+              ditto -c -k --keepParent "$(find . -maxdepth 1 -name '*.app' | head -1)" "../dist/Enrollsy-Archive-macOS-${{ matrix.arch }}.app.zip"
+            fi
+            zip "../dist/$name.zip" "${{ matrix.exe }}"
+            zip "../dist/enrollsy-sync_${{ matrix.goos }}_${{ matrix.arch }}.cli.zip" enrollsy-sync
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.goos }}-${{ matrix.arch }}
+          path: dist/*
+
+  release:
+    needs: build
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        run: cd dist && sha256sum * > checksums.txt && cat checksums.txt
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
