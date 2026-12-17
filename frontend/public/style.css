@@ -288,7 +288,15 @@ body:has(.appfooter) { padding-bottom: var(--footer-h); }
 .report-preview { max-height: 50vh; overflow: auto; margin: 0; padding: 12px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); font-size: .8rem; line-height: 1.45; white-space: pre; }
 .repo-link { display: inline-flex; align-items: center; gap: 4px; margin-left: 12px; color: var(--accent); font-weight: 500; font-size: .9rem; }
 .banner-link { color: var(--accent); font-weight: 550; }
-.release-notes { max-height: 50vh; overflow: auto; white-space: pre-wrap; line-height: 1.5; font-size: .92rem; }
+.release-notes { max-height: 50vh; overflow: auto; line-height: 1.5; font-size: .92rem; overflow-wrap: anywhere; }
+.markdown h3 { font-size: 1rem; margin: 12px 0 6px; }
+.markdown h4 { font-size: .95rem; margin: 10px 0 4px; }
+.markdown h3:first-child, .markdown h4:first-child { margin-top: 0; }
+.markdown ul { margin: 4px 0 10px; padding-left: 20px; }
+.markdown li { margin: 3px 0; }
+.markdown p { margin: 8px 0; }
+.markdown a { color: var(--accent); }
+.markdown code { font-family: ui-monospace, Consolas, monospace; font-size: .88em; padding: 1px 5px; border-radius: 5px; background: var(--bg); }
 .settings-card { scroll-margin-top: 96px; transition: box-shadow .4s; }
 .settings-card.flash { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
 .feedback-text { display: block; width: 100%; min-height: 120px; max-height: 50vh; resize: vertical; font: inherit; line-height: 1.45; margin-top: 4px; }
