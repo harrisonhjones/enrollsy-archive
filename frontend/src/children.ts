@@ -91,27 +91,45 @@ export function renderChildren(root: HTMLElement, ctx: Ctx) {
         }
     };
 
+    // Cards are built once per load; sync progress only repaints each card's
+    // status line, so the card under the pointer isn't replaced mid-click.
+    const statusSlots = new Map<string, {slot: HTMLElement, key: string, card: ChildCard}>();
+
     const paintCards = () => {
         clear(grid);
+        statusSlots.clear();
         if (!cards.length) {
             grid.appendChild(h("p", {class: "muted"}, "No children are being archived."));
         }
         for (const c of cards) grid.appendChild(card(c));
+        paintStatus();
+    };
+
+    const paintStatus = () => {
+        for (const entry of statusSlots.values()) {
+            const c = entry.card;
+            const live = syncState.progress.get(c.name);
+            const busy = !!live && syncState.running && !live.startsWith("Up to");
+            const key = `${live ?? ""}|${busy}|${c.lastError}|${c.lastSynced}`;
+            if (key === entry.key) continue;
+            entry.key = key;
+            let status: HTMLElement;
+            if (live) {
+                status = h("div", {class: `sync-line ${busy ? "busy" : ""}`}, icon("sync", busy ? "icon spin" : "icon"), live);
+            } else if (c.lastError) {
+                status = h("div", {class: "sync-line bad", title: c.lastError}, icon("alert"), "Last sync failed");
+            } else {
+                status = h("div", {class: "sync-line"}, icon("check"),
+                    c.lastSynced ? `Synced ${relativeTime(c.lastSynced)}` : "Not synced yet");
+            }
+            entry.slot.replaceChildren(status);
+        }
     };
 
     const card = (c: ChildCard) => {
         const s = c.stats;
-        const live = syncState.progress.get(c.name);
-        let status: HTMLElement;
-        if (live) {
-            status = h("div", {class: `sync-line ${syncState.running && !live.startsWith("Up to") ? "busy" : ""}`},
-                icon("sync", syncState.running && !live.startsWith("Up to") ? "icon spin" : "icon"), live);
-        } else if (c.lastError) {
-            status = h("div", {class: "sync-line bad", title: c.lastError}, icon("alert"), "Last sync failed");
-        } else {
-            status = h("div", {class: "sync-line"}, icon("check"),
-                c.lastSynced ? `Synced ${relativeTime(c.lastSynced)}` : "Not synced yet");
-        }
+        const status = h("div", {style: "display: contents"});
+        statusSlots.set(c.name, {slot: status, key: "", card: c});
         const stat = (n: number, label: string, ic: Parameters<typeof icon>[0]) =>
             h("div", {class: "stat"}, icon(ic), h("strong", {}, n.toLocaleString()), h("span", {}, label));
         return h("a", {class: "child-card", href: `#/child/${encodeURIComponent(c.name)}`},
@@ -146,7 +164,7 @@ export function renderChildren(root: HTMLElement, ctx: Ctx) {
             return;
         }
         paintButtons();
-        paintCards();
+        paintStatus();
         if (wasRunning && !syncState.running) void load(); // fresh counts
         wasRunning = syncState.running;
     });
