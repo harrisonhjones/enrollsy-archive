@@ -46,7 +46,7 @@ async function render() {
         });
         return;
     }
-    if (location.hash === "#/settings") {
+    if (location.hash === "#/settings" || location.hash.startsWith("#/settings/")) {
         renderSettings(root, ctx);
         return;
     }

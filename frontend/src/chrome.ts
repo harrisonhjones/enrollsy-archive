@@ -1,4 +1,4 @@
-import {Events} from "@wailsio/runtime";
+import {Browser, Events} from "@wailsio/runtime";
 import {ArchiveService, type Status, type UpdateState} from "../bindings/enrollsy-archive";
 import {clear, h, icon, type Kid} from "./dom";
 import {schoolMonogram} from "./format";
@@ -13,7 +13,8 @@ export function appHeader(st: Status, onLoggedOut: () => void): HTMLElement {
         const v = u.info?.latest ?? "";
         if (u.installed) {
             banner.appendChild(h("div", {class: "update-banner"}, icon("check"),
-                h("span", {}, `Version ${v} is installed. Restart to start using it.`),
+                h("span", {}, `Version ${v} is installed. Restart to start using it, or close the window and it switches over by itself.`),
+                whatsNewLink(u.info),
                 h("button", {class: "btn btn-primary btn-sm", onclick: () => ArchiveService.Restart()}, "Restart now")));
         } else if (u.installing) {
             banner.appendChild(h("div", {class: "update-banner"}, icon("sync", "icon spin"), h("span", {}, `Installing version ${v}…`)));
@@ -25,7 +26,7 @@ export function appHeader(st: Status, onLoggedOut: () => void): HTMLElement {
                 },
             }, "Update");
             banner.appendChild(h("div", {class: "update-banner"}, icon("sync"),
-                h("span", {}, `Version ${v} is available (you have ${u.info.current}).`), update));
+                h("span", {}, `Version ${v} is available (you have ${u.info.current}).`), whatsNewLink(u.info), update));
         }
     };
     void ArchiveService.GetUpdateState().then(paintUpdate);
@@ -164,3 +165,22 @@ export function segmented<T extends string>(options: {value: T; label: string; i
 export const TELEMETRY_HELP = "Once a day: app version, operating system, rough region and time zone, which settings are on, your school's Enrollsy ID, number of children and archive size in ranges, and whether syncs and updates work. Unexpected errors are reported too, with names, paths and IDs removed. Never names, your email, photos or post content.";
 export const EXIF_HELP = "Writes who posted each photo, its caption and the class into the photo file, so Windows, Photos and other apps show them. Adds a small step to each download.";
 export const JSON_HELP = "Keeps a .json file with the full post data next to each photo. The app keeps its own copy in a hidden folder either way.";
+
+type ReleaseInfo = NonNullable<UpdateState["info"]>;
+
+// whatsNewLink opens the release notes of an update, if it has any.
+export function whatsNewLink(info: ReleaseInfo | null | undefined, cls = "link banner-link"): HTMLElement | null {
+    if (!info || (!info.notes && !info.url)) return null;
+    return h("button", {class: cls, onclick: () => showReleaseNotes(info)}, "What's new");
+}
+
+// showReleaseNotes shows an update's notes (Markdown from GitHub, shown as
+// plain text) with a link to the release page.
+export function showReleaseNotes(info: ReleaseInfo) {
+    const buttons: ModalButton[] = [];
+    if (info.url) buttons.push({label: "View on GitHub", kind: "quiet", action: () => Browser.OpenURL(info.url)});
+    buttons.push({label: "Close", kind: "primary"});
+    modal(`What's new in ${info.latest}`, [
+        h("div", {class: "release-notes"}, info.notes?.trim() || "This release has no notes."),
+    ], buttons);
+}

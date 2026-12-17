@@ -287,3 +287,7 @@ body:has(.appfooter) { padding-bottom: var(--footer-h); }
 @media (max-width: 760px) { .footer-item.link { display: none; } }
 .report-preview { max-height: 50vh; overflow: auto; margin: 0; padding: 12px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line); font-size: .8rem; line-height: 1.45; white-space: pre; }
 .repo-link { display: inline-flex; align-items: center; gap: 4px; margin-left: 12px; color: var(--accent); font-weight: 500; font-size: .9rem; }
+.banner-link { color: var(--accent); font-weight: 550; }
+.release-notes { max-height: 50vh; overflow: auto; white-space: pre-wrap; line-height: 1.5; font-size: .92rem; }
+.settings-card { scroll-margin-top: 96px; transition: box-shadow .4s; }
+.settings-card.flash { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }

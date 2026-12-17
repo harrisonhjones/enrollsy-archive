@@ -12,7 +12,7 @@ This is an unofficial tool. It is not made by, affiliated with, or endorsed by E
 - Post data is kept in a hidden folder inside the archive; an optional setting also saves a visible `.json` file next to each photo.
 - Lives in the system tray, checks for new posts every few hours, and can notify you about new photos and videos. Optionally starts when you sign in.
 - Settings for the children being archived, folder, check interval, notifications, light or dark theme, and sign-in.
-- Updates itself from GitHub Releases (switch it off in Settings).
+- Updates itself from GitHub Releases: it checks once a day, installs new versions in the background and switches over the next time the window is closed and no sync is running. With auto-update off (Settings), it notifies you instead and installs with one click. "What's new" shows the release notes.
 
 ## Install
 

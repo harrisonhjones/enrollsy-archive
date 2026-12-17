@@ -42,6 +42,9 @@ type ArchiveService struct {
 	updates  *updater.Checker
 	tele     *telemetry.Sender
 	launched string // "sign-in" or "user", for the usage report
+
+	windowVisible   func() bool // set by main; used to restart only when nobody is looking
+	notifiedVersion string      // update version already announced
 }
 
 func NewArchiveService(n *notifications.NotificationService) *ArchiveService {
