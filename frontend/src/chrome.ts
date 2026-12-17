@@ -63,7 +63,7 @@ export function schoolBadge(name: string, logo: string, large = false): HTMLElem
 
 export function confirmLogout(st: Status, onLoggedOut: () => void) {
     const err = h("p", {class: "form-error", hidden: true});
-    const dlg = modal("Log out?", [
+    modal("Log out?", [
         h("p", {}, "You'll be signed out of ", h("strong", {}, st.email || "this account"), " at ",
             h("strong", {}, st.schoolName || "your school"), ". The app will forget these settings, so ",
             h("strong", {}, "the next time you open it you'll need to go through setup again"), "."),
@@ -89,7 +89,6 @@ export function confirmLogout(st: Status, onLoggedOut: () => void) {
             },
         },
     ]);
-    document.body.appendChild(dlg);
 }
 
 interface ModalButton {
@@ -127,6 +126,7 @@ export function modal(title: string, body: Kid[], buttons: ModalButton[]): HTMLE
         },
     }, h("div", {class: "dialog", role: "dialog", "aria-modal": "true"},
         h("h2", {}, title), ...body, h("div", {class: "dialog-actions"}, btns)));
+    document.body.appendChild(overlay);
     setTimeout(() => btns[btns.length - 1]?.focus(), 0);
     return overlay;
 }
