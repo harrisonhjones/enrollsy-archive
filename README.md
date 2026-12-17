@@ -25,7 +25,7 @@ Download the zip for your system from the Releases page of this repository and u
 | macOS (Intel) | `Enrollsy-Archive-macOS-amd64.app.zip` |
 | Linux | `enrollsy-archive_linux_amd64.zip` |
 
-The builds are not code-signed. Windows SmartScreen may say the app is from an unknown publisher (choose "More info", then "Run anyway"), and macOS Gatekeeper may refuse to open it at first (right-click the app and choose Open, or allow it in System Settings, Privacy & Security). Linux needs GTK 3 and WebKitGTK 4.1 installed.
+The builds are not code-signed. Windows SmartScreen may say the app is from an unknown publisher (choose "More info", then "Run anyway"), and macOS Gatekeeper may refuse to open it at first (right-click the app and choose Open, or allow it in System Settings, Privacy & Security). Linux needs GTK 4 and WebKitGTK 6.0 installed (on Ubuntu 24.04 and later: `sudo apt install libgtk-4-1 libwebkitgtk-6.0-4`).
 
 ## First run
 

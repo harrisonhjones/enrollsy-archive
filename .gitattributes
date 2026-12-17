@@ -1,0 +1,5 @@
+# Keep LF everywhere (Go tooling and the release builds expect it).
+* text=auto eol=lf
+*.png binary
+*.ico binary
+*.icns binary
