@@ -8,4 +8,10 @@ import (
 	"enrollsy-archive/internal/cli"
 )
 
-func main() { os.Exit(cli.Run(os.Args[1:], os.Stdout, os.Stderr)) }
+// Set at build time with -ldflags "-X main.version=1.2.3".
+var version = "dev"
+
+func main() {
+	cli.Version = version
+	os.Exit(cli.Run(os.Args[1:], os.Stdout, os.Stderr))
+}

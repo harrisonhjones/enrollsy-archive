@@ -151,3 +151,23 @@ func TestIsAuthMessage(t *testing.T) {
 		}
 	}
 }
+
+func TestLoginServerErrorIsNotAuthError(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(500)
+		fmt.Fprint(w, "upstream trouble")
+	}))
+	defer srv.Close()
+	_, _, err := testClient(srv, "").Login(context.Background(), "co1", "a@example.com", "pw")
+	if err == nil || errors.Is(err, ErrAuth) {
+		t.Fatalf("want a plain error, got %v", err)
+	}
+	// A rejected password still is an auth error.
+	rejected := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `{"errors":[{"message":"Invalid credentials"}]}`)
+	}))
+	defer rejected.Close()
+	if _, _, err := testClient(rejected, "").Login(context.Background(), "co1", "a@example.com", "bad"); !errors.Is(err, ErrAuth) {
+		t.Fatalf("want ErrAuth, got %v", err)
+	}
+}

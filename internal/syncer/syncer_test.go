@@ -100,6 +100,9 @@ func TestTokenRenewAndSync(t *testing.T) {
 	if err != nil || res.NewByChild["Kid"] != 6 || pages.Load() != 3 {
 		t.Fatalf("first sync: %v %+v pages=%d", err, res, pages.Load())
 	}
+	if cfg.Children[0].LastSynced == "" || cfg.Children[0].LastError != "" {
+		t.Errorf("status not recorded: %+v", cfg.Children[0])
+	}
 	// Incremental: one page, nothing new, stop.
 	pages.Store(0)
 	res, err = Sync(ctx, c, cfg, Options{})

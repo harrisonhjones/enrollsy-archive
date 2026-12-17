@@ -1,5 +1,3 @@
-//go:build !windows
-
 package creds
 
 import (
@@ -8,8 +6,8 @@ import (
 	"github.com/zalando/go-keyring"
 )
 
-// macOS Keychain and Secret Service: go-keyring looks items up by service and
-// account/username, the same as Python keyring does.
+// go-keyring uses Windows Credential Manager, the macOS Keychain or the Secret
+// Service (libsecret), looking items up by service and user.
 
 type keychain struct{}
 
@@ -25,3 +23,11 @@ func (keychain) Get(user string) (string, error) {
 }
 
 func (keychain) Set(user, value string) error { return keyring.Set(Service, user, value) }
+
+func (keychain) Delete(user string) error {
+	err := keyring.Delete(Service, user)
+	if errors.Is(err, keyring.ErrNotFound) {
+		return nil
+	}
+	return err
+}

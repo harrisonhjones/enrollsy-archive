@@ -1,13 +1,13 @@
 [Desktop Entry]
 Version=1.0
-Name=My Product
-Comment=A enrollsy-archive application
+Name=Enrollsy Archive
+Comment=Keeps a local archive of an Enrollsy parent timeline
 # The Exec line includes %u to pass the URL to the application
-Exec=/usr/local/bin/enrollsy-archive.exe %u
+Exec=/usr/local/bin/enrollsy-archive %u
 Terminal=false
 Type=Application
-Icon=enrollsy-archive.exe
+Icon=enrollsy-archive
 Categories=Utility;
-StartupWMClass=enrollsy-archive.exe
+StartupWMClass=enrollsy-archive
 
  

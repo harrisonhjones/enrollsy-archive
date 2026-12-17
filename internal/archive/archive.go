@@ -10,6 +10,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"enrollsy-archive/internal/exiftag"
 )
 
 // Downloader fetches a file key to dest unless dest exists.
@@ -18,45 +20,107 @@ type Downloader interface {
 }
 
 // Archive is one archive folder.
+//
+// Each post's full JSON lives in a hidden store, <root>/.enrollsy-archive/
+// posts/<Child>/<YYYY-MM>/<base>.json, which is how the app knows what it
+// has. Media files and timeline.md sit in <root>/<Child>/. A visible copy of
+// the JSON next to the media is optional (VisibleJSON).
 type Archive struct {
-	Root string
-	Loc  *time.Location
+	Root        string
+	Loc         *time.Location
+	VisibleJSON bool // also write <Child>/<YYYY-MM>/<base>.json
+	WriteEXIF   bool // tag downloaded JPEGs with author, caption and class
 }
+
+// DataDirName is the hidden folder in the archive root that holds post data.
+const DataDirName = ".enrollsy-archive"
 
 // ChildDir is the folder for a child.
 func (ar *Archive) ChildDir(child string) string { return filepath.Join(ar.Root, child) }
 
-// Save writes a post's files and JSON into the child's folder. It reports
-// whether the post was new (its JSON did not exist yet). Files are fetched
-// first, so a post only counts as archived once everything is on disk.
+// StoreDir is where a child's post JSON is kept.
+func (ar *Archive) StoreDir(child string) string {
+	return filepath.Join(ar.Root, DataDirName, "posts", child)
+}
+
+func writeJSON(path string, raw []byte) error {
+	var buf bytes.Buffer
+	if err := json.Indent(&buf, raw, "", "  "); err != nil {
+		return err
+	}
+	return os.WriteFile(path, buf.Bytes(), 0o644)
+}
+
+// ensureStore creates the hidden data folder (hidden on Windows too).
+func (ar *Archive) ensureStore(dir string) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	hide(filepath.Join(ar.Root, DataDirName))
+	return nil
+}
+
+// Save writes a post's files and JSON. It reports whether the post was new
+// (not in the store yet). Files are fetched first, so a post only counts as
+// archived once everything is on disk.
 func (ar *Archive) Save(ctx context.Context, dl Downloader, child string, raw json.RawMessage) (*Activity, bool, error) {
 	a, err := Parse(raw)
 	if err != nil {
 		return nil, false, err
 	}
 	t := a.Time(ar.Loc)
-	monthDir := filepath.Join(ar.ChildDir(child), t.Format("2006-01"))
+	month := t.Format("2006-01")
+	monthDir := filepath.Join(ar.ChildDir(child), month)
+	storeDir := filepath.Join(ar.StoreDir(child), month)
 	if err := os.MkdirAll(monthDir, 0o755); err != nil {
 		return nil, false, err
 	}
+	if err := ar.ensureStore(storeDir); err != nil {
+		return nil, false, err
+	}
 	base := a.BaseName(ar.Loc)
-	meta := filepath.Join(monthDir, base+".json")
-	_, statErr := os.Stat(meta)
+	stored := filepath.Join(storeDir, base+".json")
+	_, statErr := os.Stat(stored)
 	isNew := os.IsNotExist(statErr)
 	for _, f := range a.Files() {
 		dest := filepath.Join(monthDir, base+f.Suffix+Ext(f.Key))
-		if _, err := dl.Download(ctx, f.Key, dest, t); err != nil {
+		got, err := dl.Download(ctx, f.Key, dest, t)
+		if err != nil {
 			return nil, false, fmt.Errorf("%s: %w", filepath.Base(dest), err)
 		}
+		if got && ar.WriteEXIF && exiftag.IsJPEG(dest) {
+			// Photo details are a bonus: if they can't be written, keep the
+			// downloaded photo and the post as they are.
+			_ = exiftag.Apply(dest, ar.ExifMeta(child, a))
+		}
 	}
-	var buf bytes.Buffer
-	if err := json.Indent(&buf, raw, "", "  "); err != nil {
+	if err := writeJSON(stored, raw); err != nil {
 		return nil, false, err
 	}
-	if err := os.WriteFile(meta, buf.Bytes(), 0o644); err != nil {
-		return nil, false, err
+	if ar.VisibleJSON {
+		if err := writeJSON(filepath.Join(monthDir, base+".json"), raw); err != nil {
+			return nil, false, err
+		}
 	}
 	return a, isNew, nil
+}
+
+// ExifMeta is what gets written into a post's photos.
+func (ar *Archive) ExifMeta(child string, a *Activity) exiftag.Meta {
+	m := exiftag.Meta{Caption: strings.TrimSpace(a.PublicComment), Taken: a.Time(ar.Loc), Keywords: []string{child}}
+	if who := a.Author(); who != nil {
+		m.Author = strings.Join(nonEmpty(who.FirstName, who.LastName), " ")
+	}
+	parts := nonEmpty(m.Caption)
+	if a.Class != nil && a.Class.Name != "" {
+		parts = append(parts, "Class: "+a.Class.Name)
+		m.Keywords = append(m.Keywords, a.Class.Name)
+	}
+	if m.Author != "" {
+		parts = append(parts, "Posted by "+m.Author)
+	}
+	m.Comment = strings.Join(parts, "\n")
+	return m
 }
 
 // LogNew appends lines to new-items.log, each stamped with now.
@@ -107,7 +171,7 @@ type entry struct {
 
 // Posts loads every archived post of a child, newest first.
 func (ar *Archive) Posts(child string) ([]entry, error) {
-	paths, err := filepath.Glob(filepath.Join(ar.ChildDir(child), "*", "*.json"))
+	paths, err := filepath.Glob(filepath.Join(ar.StoreDir(child), "*", "*.json"))
 	if err != nil {
 		return nil, err
 	}
@@ -153,12 +217,8 @@ func (ar *Archive) RenderTimeline(child string) (string, error) {
 	for _, e := range posts {
 		a := e.a
 		t := a.Time(ar.Loc)
-		who := a.CreatedByDirector
-		if who == nil {
-			who = a.Director
-		}
 		var parts []string
-		if who != nil {
+		if who := a.Author(); who != nil {
 			if by := strings.TrimSpace(strings.Join(nonEmpty(who.FirstName, who.LastName), " ")); by != "" {
 				parts = append(parts, by)
 			}

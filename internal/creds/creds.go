@@ -1,7 +1,4 @@
-// Package creds keeps the token and login in the OS keychain, using the same
-// service and user names as the Python prototype so each can read what the
-// other saved: service "enrollsy-archive", user "token" (the JWT) and user
-// "login" (JSON {"email","password"}).
+// Package creds keeps the token and login in the OS keychain under service "enrollsy-archive": user "token" (the JWT) and user "login" (JSON {"email","password"}).
 package creds
 
 import (
@@ -25,6 +22,12 @@ type Login struct {
 type Store interface {
 	Get(user string) (string, error)
 	Set(user, value string) error
+	Delete(user string) error // no error if absent
+}
+
+// Clear removes the stored token and login (sign out).
+func Clear(s Store) error {
+	return errors.Join(s.Delete(userToken), s.Delete(userLogin))
 }
 
 // Token returns the stored JWT, or "" if none.
@@ -60,3 +63,4 @@ type Memory map[string]string
 
 func (m Memory) Get(user string) (string, error) { return m[user], nil }
 func (m Memory) Set(user, v string) error        { m[user] = v; return nil }
+func (m Memory) Delete(user string) error        { delete(m, user); return nil }

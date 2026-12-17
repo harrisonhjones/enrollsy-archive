@@ -17,3 +17,6 @@ bin/
 .task/
 .wails/
 frontend/bindings/
+
+# Maintainer-only notes
+/CLAUDE.local.md
