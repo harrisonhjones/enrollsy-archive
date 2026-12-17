@@ -12,7 +12,7 @@ This is an unofficial tool. It is not made by, affiliated with, or endorsed by E
 - Post data is kept in a hidden folder inside the archive; an optional setting also saves a visible `.json` file next to each photo.
 - Lives in the system tray, checks for new posts every few hours, and can notify you about new photos and videos. Optionally starts when you sign in.
 - Settings for the children being archived, folder, check interval, notifications, light or dark theme, and sign-in.
-- Updates itself from GitHub Releases (switch it off in Settings).
+- Updates itself from GitHub Releases: it checks once a day, installs new versions in the background and switches over the next time the window is closed and no sync is running. With auto-update off (Settings), it notifies you instead and installs with one click. "What's new" shows the release notes.
 
 ## Install
 
@@ -55,7 +55,7 @@ The app talks to Enrollsy's servers (the GraphQL API and file downloads), loads 
 
 - a random install ID (made on this computer, not linked to your Enrollsy account)
 - app version, desktop app or command line, whether it started with the computer
-- operating system and version, processor type, language, time zone
+- operating system and version, processor type, language, the computer's time zone and the school's time zone (from Enrollsy)
 - your school's Enrollsy ID (not its name)
 - number of children (1, 2, 3 or 4+) and archive size in ranges (posts, photos, videos)
 - which settings are on (photo details, raw data, check interval, notifications, auto-update, theme)

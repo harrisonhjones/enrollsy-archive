@@ -17,6 +17,7 @@ import (
 	"github.com/wailsapp/wails/v3/pkg/application"
 	"github.com/wailsapp/wails/v3/pkg/services/notifications"
 
+	"enrollsy-archive/internal/autostart"
 	"enrollsy-archive/internal/config"
 	"enrollsy-archive/internal/creds"
 	"enrollsy-archive/internal/telemetry"
@@ -60,6 +61,7 @@ func (s *ArchiveService) ServiceStartup(ctx context.Context, _ application.Servi
 	go s.autoSyncLoop(ctx)
 	go s.updateLoop(ctx)
 	go s.telemetryLoop(ctx)
+	go s.quietRestartLoop(ctx)
 	return nil
 }
 
@@ -430,6 +432,48 @@ func (s *ArchiveService) checkForUpdate(auto bool) {
 	}
 	if cfg, _, err := configured(); err == nil && cfg.AutoUpdateOn() {
 		_ = s.InstallUpdate()
+	} else {
+		s.notifyAvailable(info)
+	}
+}
+
+// notifyAvailable tells the user, once per version, that an update is ready
+// to install (auto-update is off). Clicking it opens the window, which shows
+// the Update banner.
+func (s *ArchiveService) notifyAvailable(info *updater.Info) {
+	s.mu.Lock()
+	seen := s.notifiedVersion == info.Latest
+	s.notifiedVersion = info.Latest
+	s.mu.Unlock()
+	if seen || s.notifier == nil {
+		return
+	}
+	_ = s.notifier.SendNotification(notifications.NotificationOptions{
+		ID:    "update-available-" + info.Latest,
+		Title: "Enrollsy Archive " + info.Latest + " is available",
+		Body:  "Open the app to see what's new and update.",
+	})
+}
+
+// quietRestartLoop switches to an installed update without bothering anyone:
+// once the window is closed and no sync is running, it restarts into the new
+// version, still hidden in the tray.
+func (s *ArchiveService) quietRestartLoop(ctx context.Context) {
+	defer s.crashGuard("quiet restart")
+	t := time.NewTicker(time.Minute)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+		if !s.GetUpdateState().Installed || s.isRunning() || s.windowVisible == nil || s.windowVisible() {
+			continue
+		}
+		if err := s.restart(true); err == nil {
+			return
+		}
 	}
 }
 
@@ -471,12 +515,20 @@ func (s *ArchiveService) InstallUpdate() error {
 }
 
 // Restart starts a fresh copy of the app (the updated one, if any) and quits.
-func (s *ArchiveService) Restart() error {
+func (s *ArchiveService) Restart() error { return s.restart(false) }
+
+// restart starts the app again (after this copy quits); hidden keeps the new
+// copy in the tray with no window.
+func (s *ArchiveService) restart(hidden bool) error {
 	exe, err := os.Executable()
 	if err != nil {
 		return err
 	}
-	cmd := exec.Command(exe, waitFlag, strconv.Itoa(os.Getpid()))
+	args := []string{waitFlag, strconv.Itoa(os.Getpid())}
+	if hidden {
+		args = append(args, autostart.Flag, quietRestartFlag)
+	}
+	cmd := exec.Command(exe, args...)
 	if err := cmd.Start(); err != nil {
 		return err
 	}

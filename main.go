@@ -29,6 +29,10 @@ var trayIcon []byte
 // waitFlag is passed by Restart: wait for the old copy to quit first.
 const waitFlag = "--after"
 
+// quietRestartFlag marks a hidden restart into an installed update, so the
+// usage report doesn't count it as starting with the computer.
+const quietRestartFlag = "--updated"
+
 func init() {
 	application.RegisterEvent[SyncProgress]("sync:progress")
 	application.RegisterEvent[SyncState]("sync:state")
@@ -50,7 +54,10 @@ func main() {
 
 	notifier := notifications.New()
 	svc := NewArchiveService(notifier)
-	if background {
+	switch {
+	case slices.Contains(args, quietRestartFlag):
+		svc.launched = "update"
+	case background:
 		svc.launched = "sign-in"
 	}
 	var window *application.WebviewWindow
@@ -103,6 +110,7 @@ func main() {
 		URL:              "/",
 	})
 	// Closing the window hides it; the app keeps syncing from the tray.
+	svc.windowVisible = window.IsVisible
 	window.RegisterHook(events.Common.WindowClosing, func(e *application.WindowEvent) {
 		if !svc.quitting.Load() {
 			window.Hide()

@@ -62,6 +62,9 @@ func TestSendAndThrottle(t *testing.T) {
 	if got.Props["syncs_ok"] != 1.0 || got.Props["syncs_failed"] != 1.0 || got.Props["last_error_kind"] != "sign_in" {
 		t.Errorf("sync health: %v", got.Props)
 	}
+	if got.Props["school_timezone"] != "America/Chicago" {
+		t.Errorf("school_timezone = %v", got.Props["school_timezone"])
+	}
 	if got.Props["school_id"] != cfg.CompanyID || got.Props["children"] != "1" || got.Props["posts"] != "0" {
 		t.Errorf("props: %v", got.Props)
 	}

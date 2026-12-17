@@ -1,7 +1,7 @@
 import {Browser, Events} from "@wailsio/runtime";
 import {ArchiveService, type Settings, type UpdateState} from "../bindings/enrollsy-archive";
 import {clear, h, icon, type Kid} from "./dom";
-import {appHeader, confirmLogout, errorBox, EXIF_HELP, JSON_HELP, schoolBadge, segmented, toggle, modal, TELEMETRY_HELP} from "./chrome";
+import {appHeader, confirmLogout, errorBox, EXIF_HELP, JSON_HELP, schoolBadge, segmented, toggle, modal, TELEMETRY_HELP, whatsNewLink} from "./chrome";
 import {relativeTime} from "./format";
 import {applyTheme, currentTheme, type Theme} from "./theme";
 import {startSync, syncState} from "./children";
@@ -27,14 +27,30 @@ export function renderSettings(root: HTMLElement, ctx: Ctx) {
         if (!s) return;
         clear(body);
         paint(body, s, ctx);
+        scrollToSection();
     }).catch((e) => {
         clear(body);
         body.appendChild(errorBox(String(e)));
     });
 }
 
+// section is one card of the settings page. Its id is "settings-" plus the
+// title's first word, so #/settings/<word> (e.g. #/settings/updates) scrolls
+// to it.
 function section(title: string, ...kids: Kid[]): HTMLElement {
-    return h("section", {class: "settings-card"}, h("h2", {}, title), kids);
+    const id = "settings-" + title.split(" ")[0].toLowerCase();
+    return h("section", {class: "settings-card", id}, h("h2", {}, title), kids);
+}
+
+// scrollToSection brings the card named in the address into view, briefly
+// highlighted.
+function scrollToSection() {
+    const word = location.hash.split("/")[2];
+    const el = word ? document.getElementById(`settings-${word}`) : null;
+    if (!el) return;
+    el.scrollIntoView({block: "start"});
+    el.classList.add("flash");
+    window.setTimeout(() => el.classList.remove("flash"), 1500);
 }
 
 function paint(body: HTMLElement, s: Settings, ctx: Ctx) {
@@ -150,7 +166,7 @@ function paint(body: HTMLElement, s: Settings, ctx: Ctx) {
             upStatus.textContent = `Couldn't check: ${u.error}`;
         } else if (u.installed) {
             upStatus.append(`Version ${u.info?.latest} is installed. `,
-                h("button", {class: "link", onclick: () => ArchiveService.Restart()}, "Restart now"));
+                h("button", {class: "link", onclick: () => ArchiveService.Restart()}, "Restart now"), " · ", whatsNewLink(u.info, "link") ?? "");
         } else if (u.info?.available) {
             const install = h("button", {
                 class: "link", onclick: () => {
@@ -158,7 +174,7 @@ function paint(body: HTMLElement, s: Settings, ctx: Ctx) {
                     void ArchiveService.InstallUpdate();
                 },
             }, "Install it");
-            upStatus.append(`Version ${u.info.latest} is available. `, install);
+            upStatus.append(`Version ${u.info.latest} is available. `, install, " · ", whatsNewLink(u.info, "link") ?? "");
         } else if (u.checkedAt) {
             upStatus.textContent = `You have the latest version (checked ${relativeTime(u.checkedAt)}).`;
         }
@@ -214,7 +230,7 @@ function paint(body: HTMLElement, s: Settings, ctx: Ctx) {
                 const res = await ArchiveService.SaveSettings(s);
                 await ctx.reload();
                 if (res?.syncNow && !syncState.running) void startSync();
-                if (location.hash === "#/settings") ctx.go("#/");
+                if (location.hash.startsWith("#/settings")) ctx.go("#/");
             } catch (e) {
                 err.textContent = String(e).replace(/^Error: /, "");
                 err.hidden = false;

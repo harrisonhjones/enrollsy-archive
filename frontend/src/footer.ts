@@ -11,7 +11,7 @@ export function appFooter(st: Status): HTMLElement {
         h("button", {class: "footer-item link", title: "Open the archive folder", onclick: () => ArchiveService.OpenFolder("")},
             icon("folder", "icon icon-inline"), h("span", {class: "footer-path"}, st.archiveDir)),
         next,
-        h("a", {class: "footer-item footer-version", href: "#/settings", title: "Updates are in Settings"},
+        h("a", {class: "footer-item footer-version", href: "#/settings/updates", title: "Updates are in Settings"},
             st.version === "dev" ? "Development build" : `Version ${st.version}`));
 
     const paint = async () => {
@@ -24,10 +24,10 @@ export function appFooter(st: Status): HTMLElement {
         }
         next.append(icon("clock", "icon icon-inline"));
         if (!n?.enabled || !n.at) {
-            next.append("Automatic checks: ", h("strong", {}, "disabled"), " · ", h("a", {href: "#/settings"}, "turn on"));
+            next.append("Automatic checks: ", h("strong", {}, "disabled"), " · ", h("a", {href: "#/settings/checking"}, "turn on"));
         } else {
             next.append("Next check ", h("strong", {}, futureTime(n.at)), ` · every ${plural(n.everyHours, "hour")} · `,
-                h("a", {href: "#/settings"}, "change"));
+                h("a", {href: "#/settings/checking"}, "change"));
         }
         next.append(" · ", h("button", {class: "link", onclick: () => void startSync()}, "check for new posts"));
     };
