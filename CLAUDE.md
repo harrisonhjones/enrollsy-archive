@@ -31,6 +31,7 @@ The `internal/` packages have **no GUI imports**; keep it that way so `cmd/enrol
 - **Error reports** (`internal/telemetry/errors.go`) use the same switch. Only errors `telemetry.Reportable` accepts are sent (not sign-in, network or cancellation), every message and file path goes through `telemetry.Scrub`, and there are per-day limits. New goroutines in the app start with `defer s.crashGuard("<where>")`; report handled errors with `s.reportError(where, err)`.
 - **Be gentle with Enrollsy's servers:** pause 0.5 s between requests, fetch 25 posts per page, use incremental sync by default, and keep scheduled checks to a few a day (the settings screen refuses less than 2 hours).
 - **Read-only:** the app never calls mutations other than login.
+- **Every merge to `main` ships a release** to everyone with auto-update on (the release workflow tags it from Conventional Commit messages: `feat` minor, `!`/`BREAKING CHANGE` major, else patch). Use the right commit type in PR titles, since merge commits and squash titles decide the bump, and don't merge to `main` what isn't ready to ship.
 - **Settings writes go through `updateConfig`** (root package), which re-reads the file under a lock, so a long sync never overwrites settings changed meanwhile.
 
 ## API essentials

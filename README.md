@@ -89,7 +89,7 @@ go build ./cmd/enrollsy-sync       # headless CLI, plain Go
 go test ./...                      # needs frontend/dist, which wails3 build creates
 ```
 
-Pushing a tag that starts with `v` (for example `v1.0.0`) runs the release workflow in `.github/workflows/release.yml`, which builds each platform and publishes the zips and a `checksums.txt`. The updater uses those names, and the repository name is baked into release builds, so nothing needs configuring. Where this document needs a repository URL, read `OWNER/enrollsy-archive` as this repository.
+Every push to `main` is released by `.github/workflows/release.yml`. The version comes from the [Conventional Commit](https://www.conventionalcommits.org/) messages since the last tag: `feat:` bumps the minor version, a `!` or `BREAKING CHANGE` footer the major version, anything else the patch version. The workflow tags the commit, builds each platform and publishes the zips and a `checksums.txt`, with release notes generated from the merged pull requests. To release a specific version, push a `vX.Y.Z` tag yourself; a commit that already carries one is released as that version. The updater uses those names, and the repository name is baked into release builds, so nothing needs configuring. Where this document needs a repository URL, read `OWNER/enrollsy-archive` as this repository.
 
 ## License
 
