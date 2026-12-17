@@ -181,16 +181,17 @@ func ErrorKind(err error) string {
 // posts, so it takes a moment on large archives.
 func Properties(cfg *config.Config, app App, st State) map[string]any {
 	p := map[string]any{
-		"app_version": app.Version,
-		"app_mode":    app.Mode,
-		"os":          osName(),
-		"os_version":  osVersion(),
-		"arch":        runtime.GOARCH,
-		"language":    language(),
-		"timezone":    cfg.Timezone,
-		"utc_offset":  utcOffset(),
-		"school_id":   cfg.CompanyID,
-		"children":    childBucket(len(cfg.Children)),
+		"app_version":     app.Version,
+		"app_mode":        app.Mode,
+		"os":              osName(),
+		"os_version":      osVersion(),
+		"arch":            runtime.GOARCH,
+		"language":        language(),
+		"school_timezone": cfg.Timezone, // from Enrollsy; dates posts
+		"device_timezone": deviceTimezone(),
+		"utc_offset":      utcOffset(),
+		"school_id":       cfg.CompanyID,
+		"children":        childBucket(len(cfg.Children)),
 
 		"setting_photo_details":   cfg.ExifOn(),
 		"setting_raw_json":        cfg.SaveRawJSON,

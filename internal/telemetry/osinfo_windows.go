@@ -6,7 +6,23 @@ import (
 	"fmt"
 
 	"golang.org/x/sys/windows"
+	"golang.org/x/sys/windows/registry"
 )
+
+// deviceTimezone is Windows' name for the computer's time zone, e.g.
+// "Eastern Standard Time" (Windows doesn't use IANA names).
+func deviceTimezone() string {
+	k, err := registry.OpenKey(registry.LOCAL_MACHINE, `SYSTEM\CurrentControlSet\Control\TimeZoneInformation`, registry.QUERY_VALUE)
+	if err != nil {
+		return ""
+	}
+	defer k.Close()
+	name, _, err := k.GetStringValue("TimeZoneKeyName")
+	if err != nil {
+		return ""
+	}
+	return name
+}
 
 func osVersion() string {
 	v := windows.RtlGetVersion()

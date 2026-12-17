@@ -30,6 +30,20 @@ func osVersion() string {
 	return runtime.GOOS
 }
 
+// deviceTimezone is the computer's IANA time zone, e.g. "America/New_York":
+// from TZ, or the target of /etc/localtime.
+func deviceTimezone() string {
+	if tz := strings.TrimPrefix(os.Getenv("TZ"), ":"); tz != "" && !strings.HasPrefix(tz, "/") {
+		return tz
+	}
+	if p, err := os.Readlink("/etc/localtime"); err == nil {
+		if _, zone, ok := strings.Cut(p, "zoneinfo/"); ok {
+			return zone
+		}
+	}
+	return ""
+}
+
 // language is e.g. "en-US", from LANG ("en_US.UTF-8").
 func language() string {
 	for _, k := range []string{"LC_ALL", "LC_MESSAGES", "LANG"} {

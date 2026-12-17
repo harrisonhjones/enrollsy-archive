@@ -55,7 +55,7 @@ The app talks to Enrollsy's servers (the GraphQL API and file downloads), loads 
 
 - a random install ID (made on this computer, not linked to your Enrollsy account)
 - app version, desktop app or command line, whether it started with the computer
-- operating system and version, processor type, language, time zone
+- operating system and version, processor type, language, the computer's time zone and the school's time zone (from Enrollsy)
 - your school's Enrollsy ID (not its name)
 - number of children (1, 2, 3 or 4+) and archive size in ranges (posts, photos, videos)
 - which settings are on (photo details, raw data, check interval, notifications, auto-update, theme)
