@@ -1,0 +1,7 @@
+{
+  "company_id": "<school's Enrollsy company ID>",
+  "timezone": "America/New_York",
+  "children": [
+    {"name": "<Child>", "enrollment_id": "<enrollment ID from the activities request>"}
+  ]
+}

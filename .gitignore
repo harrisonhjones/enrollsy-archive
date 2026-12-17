@@ -1,0 +1,19 @@
+# Family data: never commit
+/archive/
+prototype/config.json
+
+# Browser captures contain session tokens
+/capture/
+*.har
+
+# Build output and tooling
+build/bin/
+frontend/node_modules/
+frontend/dist/
+.venv/
+__pycache__/
+*.exe
+bin/
+.task/
+.wails/
+frontend/bindings/

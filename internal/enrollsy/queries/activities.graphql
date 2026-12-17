@@ -1,0 +1,253 @@
+fragment ActivityClassFragment on Class {
+  id
+  name
+  startInMinutes
+  endInMinutes
+  location {
+    id
+    timeZone
+    __typename
+  }
+  programs {
+    id
+    programOptionInstances {
+      id
+      label
+      programOption {
+        id
+        label
+        sortOrder
+        __typename
+      }
+      __typename
+    }
+    __typename
+  }
+  __typename
+}
+
+fragment CustomFieldLogicFragment on CustomFieldLogic {
+  id
+  visibleParentValue
+  __typename
+}
+
+fragment CustomFieldFragment on CustomField {
+  id
+  label
+  type
+  sortOrder
+  hint
+  aliasName
+  icon
+  cols
+  colsMobile
+  settingRequired
+  settingSelectItems
+  settingMaxLength
+  settingParentAccountReadonly
+  settingParentAccountPortalHidden
+  settingEnrollFormHidden
+  settingQuestionFormat
+  settingPositionAnchor
+  settingAutoId
+  logic {
+    ...CustomFieldLogicFragment
+    __typename
+  }
+  __typename
+}
+
+fragment NestedChildrenCustomFieldFragment on CustomField {
+  children(where: {deletedAt: null}, orderBy: sortOrder_ASC) {
+    ...CustomFieldFragment
+    children(where: {deletedAt: null}, orderBy: sortOrder_ASC) {
+      ...CustomFieldFragment
+      children(where: {deletedAt: null}, orderBy: sortOrder_ASC) {
+        ...CustomFieldFragment
+        children(where: {deletedAt: null}, orderBy: sortOrder_ASC) {
+          ...CustomFieldFragment
+          children(where: {deletedAt: null}, orderBy: sortOrder_ASC) {
+            ...CustomFieldFragment
+            children(where: {deletedAt: null}, orderBy: sortOrder_ASC) {
+              ...CustomFieldFragment
+              children(where: {deletedAt: null}, orderBy: sortOrder_ASC) {
+                ...CustomFieldFragment
+                children(where: {deletedAt: null}, orderBy: sortOrder_ASC) {
+                  ...CustomFieldFragment
+                  children(where: {deletedAt: null}, orderBy: sortOrder_ASC) {
+                    ...CustomFieldFragment
+                    children(where: {deletedAt: null}, orderBy: sortOrder_ASC) {
+                      ...CustomFieldFragment
+                      __typename
+                    }
+                    __typename
+                  }
+                  __typename
+                }
+                __typename
+              }
+              __typename
+            }
+            __typename
+          }
+          __typename
+        }
+        __typename
+      }
+      __typename
+    }
+    __typename
+  }
+  __typename
+}
+
+fragment ActivityFragment on Activity {
+  id
+  deletedAt
+  visibleCreatedAt
+  publicComment
+  type
+  file {
+    id
+    key
+    __typename
+  }
+  definition {
+    id
+    icon
+    color
+    label
+    customForms(where: {deletedAt: null}) {
+      id
+      title
+      customFields(where: {deletedAt: null}, orderBy: sortOrder_ASC) {
+        ...CustomFieldFragment
+        ...NestedChildrenCustomFieldFragment
+        __typename
+      }
+      __typename
+    }
+    __typename
+  }
+  director {
+    id
+    firstName
+    lastName
+    __typename
+  }
+  enrollment {
+    id
+    __typename
+  }
+  class {
+    ...ActivityClassFragment
+    __typename
+  }
+  roomTransferFromClass {
+    ...ActivityClassFragment
+    __typename
+  }
+  createdByDirector {
+    id
+    firstName
+    lastName
+    __typename
+  }
+  createdByParentAccount {
+    id
+    registrations(where: {status_in: [ACTIVE, INACTIVE]}) {
+      id
+      firstName
+      lastName
+      __typename
+    }
+    __typename
+  }
+  createdByParentAccountAccess {
+    id
+    type
+    accessFromParentAccount {
+      id
+      registrations(where: {status_in: [ACTIVE, INACTIVE]}) {
+        id
+        firstName
+        lastName
+        spouseFirstName
+        spouseLastName
+        __typename
+      }
+      __typename
+    }
+    __typename
+  }
+  children(where: {deletedAt: null}) {
+    id
+    type
+    visibleCreatedAt
+    __typename
+  }
+  parent {
+    id
+    type
+    visibleCreatedAt
+    children(where: {deletedAt: null}) {
+      id
+      type
+      visibleCreatedAt
+      __typename
+    }
+    __typename
+  }
+  customFormInstances(where: {deletedAt: null, customForm: {deletedAt: null}}) {
+    id
+    customFieldInstances(where: {customField: {deletedAt: null}}) {
+      id
+      value
+      autoId {
+        id
+        __typename
+      }
+      files {
+        id
+        key
+        name
+        mimeType
+        __typename
+      }
+      customField {
+        id
+        __typename
+      }
+      __typename
+    }
+    customForm {
+      id
+      __typename
+    }
+    __typename
+  }
+  __typename
+}
+
+query getActivitiesAsParentAccount($first: Int!, $after: String, $activityWhereInput: ActivityWhereInput!) {
+  activitiesConnection(where: $activityWhereInput, first: $first, after: $after, orderBy: visibleCreatedAt_DESC) {
+    edges {
+      node {
+        ...ActivityFragment
+        createdByUser {
+          id
+          __typename
+        }
+        __typename
+      }
+      __typename
+    }
+    pageInfo {
+      hasNextPage
+      endCursor
+      __typename
+    }
+    __typename
+  }
+}
