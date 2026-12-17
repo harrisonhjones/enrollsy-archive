@@ -2,6 +2,7 @@ import {ArchiveService, type Status} from "../bindings/enrollsy-archive";
 import {clear, h, icon} from "./dom";
 import {futureTime, plural} from "./format";
 import {onSyncChange, startSync, syncState} from "./children";
+import {modal} from "./chrome";
 
 // appFooter is the bar along the bottom of the signed-in screens: the archive
 // folder, when the next automatic check runs, and the app version.
@@ -11,6 +12,7 @@ export function appFooter(st: Status): HTMLElement {
         h("button", {class: "footer-item link", title: "Open the archive folder", onclick: () => ArchiveService.OpenFolder("")},
             icon("folder", "icon icon-inline"), h("span", {class: "footer-path"}, st.archiveDir)),
         next,
+        h("button", {class: "footer-item link footer-feedback", onclick: openFeedback}, icon("note", "icon icon-inline"), "Send feedback"),
         h("a", {class: "footer-item footer-version", href: "#/settings/updates", title: "Updates are in Settings"},
             st.version === "dev" ? "Development build" : `Version ${st.version}`));
 
@@ -46,4 +48,36 @@ export function appFooter(st: Status): HTMLElement {
     });
     void paint();
     return el;
+}
+
+// openFeedback asks for a message and sends it to the developer.
+function openFeedback() {
+    const text = h("textarea", {
+        class: "input feedback-text", rows: 7, maxlength: 5000,
+        placeholder: "What's working, what isn't, what you'd like to see…",
+    });
+    const err = h("div", {class: "form-error", hidden: true, role: "alert"});
+    modal("Send feedback", [
+        h("p", {class: "muted small"},
+            "Goes to the developer with the app version and operating system. Don't include passwords. " +
+            "If you'd like a reply, include your email."),
+        text, err,
+    ], [
+        {label: "Cancel", kind: "quiet"},
+        {
+            label: "Send", kind: "primary", action: async () => {
+                err.hidden = true;
+                try {
+                    await ArchiveService.SubmitFeedback(text.value);
+                } catch (e) {
+                    err.textContent = String(e).replace(/^Error: /, "");
+                    err.hidden = false;
+                    return false; // keep the dialog open
+                }
+                modal("Thank you", [h("p", {}, "Your feedback was sent.")], [{label: "Close", kind: "primary"}]);
+                return true;
+            },
+        },
+    ]);
+    setTimeout(() => text.focus(), 0);
 }

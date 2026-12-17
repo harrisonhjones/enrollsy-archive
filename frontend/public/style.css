@@ -291,3 +291,6 @@ body:has(.appfooter) { padding-bottom: var(--footer-h); }
 .release-notes { max-height: 50vh; overflow: auto; white-space: pre-wrap; line-height: 1.5; font-size: .92rem; }
 .settings-card { scroll-margin-top: 96px; transition: box-shadow .4s; }
 .settings-card.flash { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
+.feedback-text { width: min(520px, 80vw); resize: vertical; font: inherit; line-height: 1.45; margin-top: 4px; }
+.footer-feedback { margin-left: auto; flex: none; }
+.footer-feedback + .footer-version { margin-left: 0; }

@@ -536,3 +536,24 @@ func (s *ArchiveService) restart(hidden bool) error {
 	application.Get().Quit()
 	return nil
 }
+
+// SubmitFeedback sends a message the user typed to the developer (PostHog
+// "feedback" event). At most one every 30 seconds.
+func (s *ArchiveService) SubmitFeedback(text string) error {
+	s.mu.Lock()
+	if time.Since(s.lastFeedback) < 30*time.Second {
+		s.mu.Unlock()
+		return errors.New("you just sent feedback; wait a moment before sending more")
+	}
+	s.mu.Unlock()
+	cfg, _, _ := loadConfig()
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	if err := s.tele.SendFeedback(ctx, cfg, s.appInfo(), text); err != nil {
+		return err
+	}
+	s.mu.Lock()
+	s.lastFeedback = time.Now()
+	s.mu.Unlock()
+	return nil
+}
