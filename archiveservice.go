@@ -40,6 +40,7 @@ type ArchiveService struct {
 
 	notifier *notifications.NotificationService
 	updates  *updater.Checker
+	history  *updater.History
 	tele     *telemetry.Sender
 	launched string // "sign-in" or "user", for the usage report
 
@@ -55,6 +56,7 @@ func NewArchiveService(n *notifications.NotificationService) *ArchiveService {
 		posts:    map[string][]archive.PostSummary{},
 		notifier: n,
 		updates:  &updater.Checker{Repo: updateRepo, Current: version},
+		history:  &updater.History{Repo: updateRepo},
 		tele:     telemetry.Default(),
 		launched: "user",
 	}

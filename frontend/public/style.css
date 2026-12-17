@@ -309,3 +309,11 @@ body:has(.appfooter) { padding-bottom: var(--footer-h); }
 .footer-cta:hover { filter: brightness(1.08); }
 .footer-cta:disabled { opacity: .6; cursor: default; }
 .footer-version-slot .icon { color: var(--accent); }
+.footer-whatsnew { font-weight: 650; }
+.dialog:has(.release-history) { width: min(640px, 100%); }
+.release-history { position: relative; max-height: 60vh; }
+.release { padding: 10px 12px; border-radius: 10px; }
+.release + .release { margin-top: 6px; }
+.release-new { background: var(--accent-soft); }
+.release-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+.release-link { margin-left: auto; color: var(--accent); }

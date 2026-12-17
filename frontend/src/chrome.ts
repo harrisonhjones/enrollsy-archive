@@ -1,7 +1,7 @@
 import {Browser, Events} from "@wailsio/runtime";
 import {ArchiveService, type Status, type UpdateState} from "../bindings/enrollsy-archive";
 import {clear, h, icon, type Kid} from "./dom";
-import {schoolMonogram} from "./format";
+import {schoolMonogram, shortDate} from "./format";
 import {renderMarkdown} from "./markdown";
 
 // The bar at the top of the signed-in screens: who is signed in, at which
@@ -184,4 +184,50 @@ export function showReleaseNotes(info: ReleaseInfo) {
     modal(`What's new in ${info.latest}`, [
         h("div", {class: "release-notes"}, info.notes?.trim() ? renderMarkdown(info.notes) : "This release has no notes."),
     ], buttons);
+}
+
+// newerVersion reports whether version a is newer than b ("0.10.0" > "0.9.1").
+export function newerVersion(a: string, b: string): boolean {
+    const pa = a.replace(/^v/, "").split(".").map((n) => parseInt(n, 10) || 0);
+    const pb = b.replace(/^v/, "").split(".").map((n) => parseInt(n, 10) || 0);
+    for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
+        const x = pa[i] ?? 0, y = pb[i] ?? 0;
+        if (x !== y) return x > y;
+    }
+    return false;
+}
+
+// showReleaseHistory lists recent releases, newest first, with their notes.
+// With since (the version the user updated from), the releases they gained
+// are highlighted and scrolled to.
+export function showReleaseHistory(current: string, since = "") {
+    const list = h("div", {class: "release-notes release-history"}, h("p", {class: "muted small"}, "Loading…"));
+    modal(since ? `What's new in ${current}` : "Release notes", [
+        since ? h("p", {class: "muted small"}, `You updated from version ${since}. What's changed since then is highlighted.`) : null,
+        list,
+    ], [{label: "Close", kind: "primary"}]);
+    ArchiveService.GetReleaseNotes().then((rels) => {
+        clear(list);
+        if (!rels?.length) {
+            list.append(h("p", {class: "muted small"}, "There are no release notes yet."));
+            return;
+        }
+        let first: HTMLElement | null = null;
+        for (const r of rels) {
+            const gained = !!since && newerVersion(r.version, since) && !newerVersion(r.version, current);
+            const el = h("section", {class: gained ? "release release-new" : "release"},
+                h("div", {class: "release-head"},
+                    h("strong", {}, `Version ${r.version}`),
+                    r.version === current ? h("span", {class: "muted"}, "(this version)") : null,
+                    r.date ? h("span", {class: "muted small"}, shortDate(r.date)) : null,
+                    r.url ? h("button", {class: "link small release-link", title: r.url, onclick: () => Browser.OpenURL(r.url)}, "GitHub") : null),
+                r.notes?.trim() ? renderMarkdown(r.notes) : h("p", {class: "muted small"}, "This release has no notes."));
+            if (gained && !first) first = el;
+            list.append(el);
+        }
+        if (first) list.scrollTop = first.offsetTop; // the list is position: relative
+    }).catch((e) => {
+        clear(list);
+        list.append(errorBox(`Couldn't load the release notes: ${String(e).replace(/^Error: /, "")}`));
+    });
 }

@@ -1,9 +1,9 @@
 import {Events} from "@wailsio/runtime";
-import {ArchiveService, type Status, type UpdateState} from "../bindings/enrollsy-archive";
+import {ArchiveService, type Status, type UpdateState, type WhatsNew} from "../bindings/enrollsy-archive";
 import {clear, h, icon} from "./dom";
 import {futureTime, plural} from "./format";
 import {onSyncChange, startSync, syncState} from "./children";
-import {modal} from "./chrome";
+import {modal, showReleaseHistory} from "./chrome";
 
 // appFooter is the bar along the bottom of the signed-in screens: the archive
 // folder, when the next automatic check runs, and the app version.
@@ -87,12 +87,28 @@ function openFeedback(email: string) {
 }
 
 // versionSlot shows the version, or what to do about an update: install an
-// available one, wait for it to install, or restart into it.
+// available one, wait for it to install, or restart into it. For a week after
+// an update it also offers that update's notes, until they are opened.
 function versionSlot(st: Status): HTMLElement {
     const slot = h("span", {class: "footer-item footer-version-slot"});
     const versionLink = () => h("a", {class: "footer-version", href: "#/settings/updates", title: "Updates are in Settings"},
         st.version === "dev" ? "Development build" : `Version ${st.version}`);
+    let news: WhatsNew | null = null;
+    let state = {configured: false, checking: false, installing: false, installed: false, info: null} as UpdateState;
+    const whatsNew = (): (string | Node)[] => {
+        if (!news?.show) return [];
+        const from = news.from;
+        return [h("button", {
+            class: "link footer-whatsnew", onclick: () => {
+                news = null;
+                paint(state);
+                void ArchiveService.DismissWhatsNew();
+                showReleaseHistory(st.version, from);
+            },
+        }, `What's new in ${news.version}`), " · "];
+    };
     const paint = (u: UpdateState) => {
+        state = u;
         clear(slot);
         const v = u.info?.latest ?? "";
         if (u.installed) {
@@ -108,13 +124,17 @@ function versionSlot(st: Status): HTMLElement {
                     void ArchiveService.InstallUpdate();
                 },
             }, `Update to ${v}`);
-            slot.append(versionLink(), " · ", btn);
+            slot.append(...whatsNew(), versionLink(), " · ", btn);
         } else {
-            slot.append(versionLink());
+            slot.append(...whatsNew(), versionLink());
         }
     };
-    paint({configured: false, checking: false, installing: false, installed: false, info: null} as UpdateState);
+    paint(state);
     void ArchiveService.GetUpdateState().then(paint);
+    void ArchiveService.GetWhatsNew().then((w) => {
+        news = w;
+        paint(state);
+    });
     const off = Events.On("update:state", (ev) => {
         if (!document.body.contains(slot)) {
             off();

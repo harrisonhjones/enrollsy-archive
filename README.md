@@ -12,7 +12,7 @@ This is an unofficial tool. It is not made by, affiliated with, or endorsed by E
 - Post data is kept in a hidden folder inside the archive; an optional setting also saves a visible `.json` file next to each photo.
 - Lives in the system tray, checks for new posts every few hours, and can notify you about new photos and videos. Optionally starts when you sign in.
 - Settings for the children being archived, folder, check interval, notifications, light or dark theme, and sign-in.
-- Updates itself from GitHub Releases: it checks once a day, installs new versions in the background and switches over the next time the window is closed and no sync is running. With auto-update off (Settings), it notifies you instead and installs with one click. "What's new" shows the release notes.
+- Updates itself from GitHub Releases: it checks once a day, installs new versions in the background and switches over the next time the window is closed and no sync is running. With auto-update off (Settings), it notifies you instead and installs with one click. "What's new" shows the release notes; Settings → Updates → Release notes lists recent releases, and for a week after an update the footer links to what changed.
 
 ## Screenshots
 
@@ -70,7 +70,7 @@ Logging out removes the settings and the stored credentials. It never deletes th
 
 ## Privacy
 
-The app talks to Enrollsy's servers (the GraphQL API and file downloads), loads your school's logo from where Enrollsy hosts it, and asks GitHub whether a newer release exists. It also sends anonymous usage reports to PostHog (once a day, and once when setup finishes; see below); nothing else is sent anywhere. Apart from signing in, it only reads from the Enrollsy API, and it pauses between requests to be gentle with the servers. Your photos and data stay on your computer.
+The app talks to Enrollsy's servers (the GraphQL API and file downloads), loads your school's logo from where Enrollsy hosts it, and asks GitHub whether a newer release exists (and for recent release notes, when you open them). It also sends anonymous usage reports to PostHog (once a day, and once when setup finishes; see below); nothing else is sent anywhere. Apart from signing in, it only reads from the Enrollsy API, and it pauses between requests to be gentle with the servers. Your photos and data stay on your computer.
 
 ### Anonymous usage reports
 
