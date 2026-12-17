@@ -112,6 +112,9 @@ func (s *ArchiveService) DefaultArchiveDir() string {
 	if err != nil {
 		return "Enrollsy Archive"
 	}
+	if demoMode {
+		return filepath.Join(home, "Documents", "Enrollsy Archive Demo")
+	}
 	return filepath.Join(home, "Documents", "Enrollsy Archive")
 }
 

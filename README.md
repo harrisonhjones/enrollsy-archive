@@ -95,6 +95,12 @@ go test ./...                      # needs frontend/dist, which wails3 build cre
 
 Every push to `main` is released by `.github/workflows/release.yml`. The version comes from the [Conventional Commit](https://www.conventionalcommits.org/) messages since the last tag: `feat:` bumps the minor version, a `!` or `BREAKING CHANGE` footer the major version, anything else the patch version. The workflow tags the commit, builds each platform and publishes the zips and a `checksums.txt`, with release notes generated from the merged pull requests. To release a specific version, push a `vX.Y.Z` tag yourself; a commit that already carries one is released as that version. The updater uses those names, and the repository name is baked into release builds, so nothing needs configuring. Where this document needs a repository URL, read `OWNER/enrollsy-archive` as this repository.
 
+## Demo mode
+
+Start the app with `--demo` (or set `ENROLLSY_ARCHIVE_DEMO=1`) to try it, or take screenshots, without a real account. The app then talks to a made-up school served from inside the app: Sunny Hill Learning Center, with three children, about three months of posts, and drawn pictures instead of photos. Type anything to find the school, and sign in with any email and password. Each "check for new posts" finds a new photo or two, so notifications can be shown too.
+
+A demo keeps apart from a real install: it has its own settings and keychain entry, saves to `Documents/Enrollsy Archive Demo` by default, can run at the same time as the real app, never starts with the computer, and sends nothing (no usage reports, error reports, feedback or update checks). To start over, log out in the demo.
+
 ## License
 
 MIT; see `LICENSE`.

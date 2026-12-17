@@ -528,6 +528,9 @@ func (s *ArchiveService) restart(hidden bool) error {
 	if hidden {
 		args = append(args, autostart.Flag, quietRestartFlag)
 	}
+	if demoMode {
+		args = append(args, demoFlag)
+	}
 	cmd := exec.Command(exe, args...)
 	if err := cmd.Start(); err != nil {
 		return err

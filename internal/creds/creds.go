@@ -6,8 +6,10 @@ import (
 	"errors"
 )
 
+// Service is the keychain service name (demo mode uses its own).
+var Service = "enrollsy-archive"
+
 const (
-	Service   = "enrollsy-archive"
 	userToken = "token"
 	userLogin = "login"
 )

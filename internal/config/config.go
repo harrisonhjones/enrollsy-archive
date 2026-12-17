@@ -86,13 +86,17 @@ func Remove(path string) error {
 	return err
 }
 
-// DefaultPath is <user config dir>/enrollsy-archive/config.json.
+// AppDir is the folder under the user config dir that holds the settings
+// and other app state. Demo mode uses its own, so it never touches real ones.
+var AppDir = "enrollsy-archive"
+
+// DefaultPath is <user config dir>/<AppDir>/config.json.
 func DefaultPath() (string, error) {
 	d, err := os.UserConfigDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(d, "enrollsy-archive", "config.json"), nil
+	return filepath.Join(d, AppDir, "config.json"), nil
 }
 
 // Load reads a config file. A missing file gives an empty config and an error
