@@ -11,7 +11,7 @@ export function appFooter(st: Status): HTMLElement {
     const next = h("span", {class: "footer-item"});
     const el = h("footer", {class: "appfooter"},
         h("button", {class: "footer-item link", title: "Open the archive folder", onclick: () => ArchiveService.OpenFolder("")},
-            icon("folder", "icon icon-inline"), h("span", {class: "footer-path"}, st.archiveDir)),
+            icon("folder", "icon icon-inline"), h("span", {class: "footer-path", title: st.archiveDir}, st.archiveDirShort || st.archiveDir)),
         next,
         h("button", {class: "footer-item link footer-feedback", onclick: () => openFeedback(st.email)}, icon("note", "icon icon-inline"), "Send feedback"),
         versionSlot(st));

@@ -72,9 +72,11 @@ type Status struct {
 	SchoolName string `json:"schoolName"`
 	SchoolLogo string `json:"schoolLogo"`
 	ArchiveDir string `json:"archiveDir"`
-	Syncing    bool   `json:"syncing"`
-	Theme      string `json:"theme"` // system, light or dark
-	Version    string `json:"version"`
+	// ArchiveDirShort is ArchiveDir with the home folder shown as ~.
+	ArchiveDirShort string `json:"archiveDirShort"`
+	Syncing         bool   `json:"syncing"`
+	Theme           string `json:"theme"` // system, light or dark
+	Version         string `json:"version"`
 }
 
 // SyncProgress is sent as the "sync:progress" event while a sync runs.
@@ -168,6 +170,7 @@ func (s *ArchiveService) GetStatus() (Status, error) {
 	}
 	s.root.Store(cfg.ArchiveDir)
 	st.Email, st.SchoolName, st.SchoolLogo, st.ArchiveDir = cfg.AccountEmail, cfg.SchoolName, cfg.SchoolLogo, cfg.ArchiveDir
+	st.ArchiveDirShort = homeShort(cfg.ArchiveDir)
 	return st, nil
 }
 
