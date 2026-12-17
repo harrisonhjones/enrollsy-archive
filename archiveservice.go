@@ -45,6 +45,7 @@ type ArchiveService struct {
 
 	windowVisible   func() bool // set by main; used to restart only when nobody is looking
 	notifiedVersion string      // update version already announced
+	lastFeedback    time.Time   // when feedback was last sent
 }
 
 func NewArchiveService(n *notifications.NotificationService) *ArchiveService {

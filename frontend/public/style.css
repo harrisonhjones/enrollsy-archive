@@ -291,3 +291,13 @@ body:has(.appfooter) { padding-bottom: var(--footer-h); }
 .release-notes { max-height: 50vh; overflow: auto; white-space: pre-wrap; line-height: 1.5; font-size: .92rem; }
 .settings-card { scroll-margin-top: 96px; transition: box-shadow .4s; }
 .settings-card.flash { box-shadow: 0 0 0 2px var(--accent), var(--shadow); }
+.feedback-text { display: block; width: 100%; min-height: 120px; max-height: 50vh; resize: vertical; font: inherit; line-height: 1.45; margin-top: 4px; }
+.dialog:has(.feedback-text) { width: min(600px, 100%); }
+.footer-feedback { margin-left: auto; flex: none; }
+.check-row { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: .92rem; cursor: pointer; }
+.check-row input { width: 16px; height: 16px; accent-color: var(--accent); }
+.footer-version-slot { flex: none; gap: 6px; }
+.footer-cta { font: inherit; font-weight: 650; color: var(--accent-ink); background: var(--accent); border: 0; border-radius: 99px; padding: 2px 10px; cursor: pointer; }
+.footer-cta:hover { filter: brightness(1.08); }
+.footer-cta:disabled { opacity: .6; cursor: default; }
+.footer-version-slot .icon { color: var(--accent); }
