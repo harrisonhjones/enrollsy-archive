@@ -21,3 +21,18 @@ func exe() (string, error) {
 	}
 	return filepath.EvalSymlinks(p)
 }
+
+// Disabled turns autostart off for this run: Enabled reports false and Set
+// does nothing. Demo mode sets it so it never registers itself.
+var Disabled bool
+
+// Enabled reports whether the app starts at sign-in.
+func Enabled() bool { return !Disabled && enabled() }
+
+// Set turns starting at sign-in on or off.
+func Set(on bool) error {
+	if Disabled {
+		return nil
+	}
+	return set(on)
+}

@@ -50,6 +50,11 @@ func main() {
 			waitForExit(pid, 15*time.Second)
 		}
 	}
+	if wantDemo(args) {
+		if err := startDemo(); err != nil {
+			log.Fatalf("demo mode: %v", err)
+		}
+	}
 	background := slices.Contains(args, autostart.Flag)
 
 	notifier := notifications.New()
@@ -83,7 +88,7 @@ func main() {
 		},
 		// One copy at a time; starting it again brings the window back.
 		SingleInstance: &application.SingleInstanceOptions{
-			UniqueID:               "io.github.enrollsy-archive",
+			UniqueID:               instanceID(),
 			OnSecondInstanceLaunch: func(application.SecondInstanceData) { show() },
 		},
 		// Report a crash in Wails-run code, then quit as Wails would.
@@ -94,6 +99,7 @@ func main() {
 			})
 			log.Fatalf("panic: %v\n%s", p.Error, p.StackTrace)
 		},
+		Windows: application.WindowsOptions{AdditionalBrowserArgs: demoBrowserArgs(), WebviewUserDataPath: demoWebviewDir()},
 		Mac: application.MacOptions{
 			ApplicationShouldTerminateAfterLastWindowClosed: false, // keeps running in the menu bar
 		},

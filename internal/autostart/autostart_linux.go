@@ -17,14 +17,14 @@ func desktopFile() string {
 	return filepath.Join(dir, "autostart", "enrollsy-archive.desktop")
 }
 
-// Enabled reports whether the app starts at sign-in.
-func Enabled() bool {
+// enabled reports whether the app starts at sign-in.
+func enabled() bool {
 	_, err := os.Stat(desktopFile())
 	return err == nil
 }
 
-// Set turns starting at sign-in on or off.
-func Set(on bool) error {
+// set turns starting at sign-in on or off.
+func set(on bool) error {
 	if !on {
 		if err := os.Remove(desktopFile()); err != nil && !os.IsNotExist(err) {
 			return err

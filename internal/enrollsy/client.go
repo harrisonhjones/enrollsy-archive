@@ -17,10 +17,13 @@ import (
 	"time"
 )
 
-const (
+const PageSize = 25
+
+// The endpoints and the pause are variables only so demo mode can point the
+// app at its built-in fake server; nothing else changes them.
+var (
 	GraphQLURL = "https://gql.enrollsy.com/"
 	FileURL    = "https://gql.enrollsy.com/file/"
-	PageSize   = 25
 	// Pause between requests; be gentle with Enrollsy's servers.
 	Pause = 500 * time.Millisecond
 )

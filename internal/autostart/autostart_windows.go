@@ -10,8 +10,8 @@ import (
 
 const runKey = `Software\Microsoft\Windows\CurrentVersion\Run`
 
-// Enabled reports whether the app starts at sign-in.
-func Enabled() bool {
+// enabled reports whether the app starts at sign-in.
+func enabled() bool {
 	k, err := registry.OpenKey(registry.CURRENT_USER, runKey, registry.QUERY_VALUE)
 	if err != nil {
 		return false
@@ -21,8 +21,8 @@ func Enabled() bool {
 	return err == nil
 }
 
-// Set turns starting at sign-in on or off.
-func Set(on bool) error {
+// set turns starting at sign-in on or off.
+func set(on bool) error {
 	k, err := registry.OpenKey(registry.CURRENT_USER, runKey, registry.SET_VALUE)
 	if err != nil {
 		return err

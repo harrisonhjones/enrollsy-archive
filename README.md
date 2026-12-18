@@ -14,6 +14,29 @@ This is an unofficial tool. It is not made by, affiliated with, or endorsed by E
 - Settings for the children being archived, folder, check interval, notifications, light or dark theme, and sign-in.
 - Updates itself from GitHub Releases: it checks once a day, installs new versions in the background and switches over the next time the window is closed and no sync is running. With auto-update off (Settings), it notifies you instead and installs with one click. "What's new" shows the release notes.
 
+## Screenshots
+
+These come from [demo mode](#demo-mode), with a made-up school, children and pictures.
+
+![Your children: one card per child with photo, video, note and daily-report counts](docs/screenshots/home.png)
+
+| | |
+|---|---|
+| ![A child's photos, by month](docs/screenshots/child-photos.png) | ![A child's timeline: naps, meals, check-ins and notes](docs/screenshots/child-timeline.png) |
+| ![Settings](docs/screenshots/settings.png) | |
+
+<details>
+<summary>Setup, step by step</summary>
+
+| | |
+|---|---|
+| ![1. Find your school from its Enrollsy link or name](docs/screenshots/setup-1-school.png) | ![2. Sign in with your Enrollsy email and password](docs/screenshots/setup-2-sign-in.png) |
+| ![3. Choose where the archive goes](docs/screenshots/setup-3-folder.png) | ![4. Choose the children to archive](docs/screenshots/setup-4-children.png) |
+
+</details>
+
+To take them again: start a fresh demo with `ENROLLSY_ARCHIVE_DEMO_DEBUG_PORT=9333`, then run `node scripts/screenshots.mjs` (see the comment at the top of that script).
+
 ## Install
 
 Download the zip for your system from the Releases page of this repository and unzip it:
@@ -94,6 +117,12 @@ go test ./...                      # needs frontend/dist, which wails3 build cre
 ```
 
 Every push to `main` is released by `.github/workflows/release.yml`. The version comes from the [Conventional Commit](https://www.conventionalcommits.org/) messages since the last tag: `feat:` bumps the minor version, a `!` or `BREAKING CHANGE` footer the major version, anything else the patch version. The workflow tags the commit, builds each platform and publishes the zips and a `checksums.txt`, with release notes generated from the merged pull requests. To release a specific version, push a `vX.Y.Z` tag yourself; a commit that already carries one is released as that version. The updater uses those names, and the repository name is baked into release builds, so nothing needs configuring. Where this document needs a repository URL, read `OWNER/enrollsy-archive` as this repository.
+
+## Demo mode
+
+Start the app with `--demo` (or set `ENROLLSY_ARCHIVE_DEMO=1`) to try it, or take screenshots, without a real account. The app then talks to a made-up school served from inside the app: Sunny Hill Learning Center, with three children, about three months of posts, and drawn pictures instead of photos. Type anything to find the school, and sign in with any email and password. Each "check for new posts" finds a new photo or two, so notifications can be shown too.
+
+A demo keeps apart from a real install: it has its own settings and keychain entry, saves to `Documents/Enrollsy Archive Demo` by default, can run at the same time as the real app, never starts with the computer, and sends nothing (no usage reports, error reports, feedback or update checks). To start over, log out in the demo.
 
 ## License
 
