@@ -16,6 +16,7 @@ import (
 	"enrollsy-archive/internal/config"
 	"enrollsy-archive/internal/creds"
 	"enrollsy-archive/internal/enrollsy"
+	"enrollsy-archive/internal/updater"
 )
 
 // pendingSetup holds the sign-in between the wizard's steps. Nothing is
@@ -201,6 +202,9 @@ func (s *ArchiveService) FinishSetup(o SetupOptions) error {
 		WriteEXIF:       config.Ptr(o.WriteEXIF),
 		SaveRawJSON:     o.SaveRawJSON,
 		Telemetry:       config.Ptr(o.Telemetry),
+	}
+	if updater.IsRelease(version) {
+		cfg.LastRunVersion = strings.TrimPrefix(version, "v") // no "What's new" on the first run
 	}
 	if o.Theme == "light" || o.Theme == "dark" {
 		cfg.Theme = o.Theme

@@ -56,8 +56,10 @@ func (s *ArchiveService) emit(name string, data any) {
 	}
 }
 
-// ServiceStartup starts the auto-sync and update loops.
+// ServiceStartup records the running version and starts the auto-sync and
+// update loops.
 func (s *ArchiveService) ServiceStartup(ctx context.Context, _ application.ServiceOptions) error {
+	noteRunVersion()
 	go s.autoSyncLoop(ctx)
 	go s.updateLoop(ctx)
 	go s.telemetryLoop(ctx)

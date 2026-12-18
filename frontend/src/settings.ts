@@ -1,7 +1,7 @@
 import {Browser, Events} from "@wailsio/runtime";
 import {ArchiveService, type Settings, type UpdateState} from "../bindings/enrollsy-archive";
 import {clear, h, icon, type Kid} from "./dom";
-import {appHeader, confirmLogout, errorBox, EXIF_HELP, JSON_HELP, schoolBadge, segmented, toggle, modal, TELEMETRY_HELP, whatsNewLink} from "./chrome";
+import {appHeader, confirmLogout, errorBox, EXIF_HELP, JSON_HELP, schoolBadge, segmented, toggle, modal, showReleaseHistory, TELEMETRY_HELP, whatsNewLink} from "./chrome";
 import {relativeTime} from "./format";
 import {applyTheme, currentTheme, type Theme} from "./theme";
 import {startSync, syncState} from "./children";
@@ -192,7 +192,9 @@ function paint(body: HTMLElement, s: Settings, ctx: Ctx) {
             h("div", {},
                 h("div", {class: "toggle-label"}, "Version ", s.version,
                     s.repoUrl ? h("button", {class: "link repo-link", title: s.repoUrl, onclick: () => Browser.OpenURL(s.repoUrl)},
-                        icon("open", "icon icon-inline"), "GitHub") : null),
+                        icon("open", "icon icon-inline"), "GitHub") : null,
+                    s.update.configured ? h("button", {class: "link repo-link", onclick: () => showReleaseHistory(s.version)},
+                        icon("note", "icon icon-inline"), "Release notes") : null),
                 upStatus),
             checkBtn),
         h("div", {class: "options"},

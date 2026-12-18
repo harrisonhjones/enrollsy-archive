@@ -49,6 +49,12 @@ code { font-family: ui-monospace, Consolas, monospace; font-size: .9em; backgrou
 .icon { width: 18px; height: 18px; flex: none; }
 .icon-inline { width: 15px; height: 15px; vertical-align: -2px; margin-right: 4px; }
 .spin { animation: spin 1s linear infinite; }
+.loading { display: flex; align-items: center; justify-content: center; gap: 8px; grid-column: 1 / -1;
+  padding: 48px 0; animation: fade-in .2s .3s both; }
+.loading-boot { min-height: 100vh; padding: 0; }
+.boot-spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent;
+  border-radius: 50%; animation: spin 1s linear infinite; }
+@keyframes fade-in { from { opacity: 0; } }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* Buttons and inputs */
@@ -309,3 +315,11 @@ body:has(.appfooter) { padding-bottom: var(--footer-h); }
 .footer-cta:hover { filter: brightness(1.08); }
 .footer-cta:disabled { opacity: .6; cursor: default; }
 .footer-version-slot .icon { color: var(--accent); }
+.footer-whatsnew { font-weight: 650; }
+.dialog:has(.release-history) { width: min(640px, 100%); }
+.release-history { position: relative; max-height: 60vh; }
+.release { padding: 10px 12px; border-radius: 10px; }
+.release + .release { margin-top: 6px; }
+.release-new { background: var(--accent-soft); }
+.release-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin-bottom: 4px; }
+.release-link { margin-left: auto; color: var(--accent); }

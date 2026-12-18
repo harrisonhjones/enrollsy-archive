@@ -46,6 +46,11 @@ type Config struct {
 	AutoUpdate    *bool  `json:"auto_update,omitempty"`     // default on
 	Theme         string `json:"theme,omitempty"`           // system (default), light or dark
 	Telemetry     *bool  `json:"telemetry,omitempty"`       // anonymous daily usage report; default on
+
+	// Versions, for the one-time "What's new" link after an update.
+	LastRunVersion string `json:"last_run_version,omitempty"` // the release that last started
+	UpdatedFrom    string `json:"updated_from,omitempty"`     // the release before the last update; "" once seen
+	UpdatedAt      string `json:"updated_at,omitempty"`       // RFC 3339, when the update was first run
 }
 
 // DefaultAutoSyncHours is how often the app checks unless set otherwise.
