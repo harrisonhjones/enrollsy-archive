@@ -132,6 +132,12 @@ export function modal(title: string, body: Kid[], buttons: ModalButton[]): HTMLE
     return overlay;
 }
 
+// loadingBox says something is on its way. It fades in after a moment, so a
+// quick load doesn't flash it.
+export function loadingBox(msg: string): HTMLElement {
+    return h("div", {class: "loading muted", role: "status"}, icon("sync", "icon spin"), h("span", {}, msg));
+}
+
 export function errorBox(msg: string): HTMLElement {
     return h("div", {class: "callout callout-error"}, icon("alert"), h("div", {}, msg));
 }

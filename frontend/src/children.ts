@@ -1,7 +1,7 @@
 import {Events} from "@wailsio/runtime";
 import {ArchiveService, type ChildCard} from "../bindings/enrollsy-archive";
 import {clear, h, icon} from "./dom";
-import {appHeader, errorBox} from "./chrome";
+import {appHeader, errorBox, loadingBox} from "./chrome";
 import {initials, plural, relativeTime, shortDate} from "./format";
 import type {Ctx} from "./main";
 import {appFooter} from "./footer";
@@ -70,7 +70,7 @@ export async function initSyncState() {
 
 export function renderChildren(root: HTMLElement, ctx: Ctx) {
     const st = ctx.status;
-    const grid = h("div", {class: "card-grid"});
+    const grid = h("div", {class: "card-grid"}, loadingBox("Loading your archive…"));
     const banner = h("div");
     let cards: ChildCard[] = [];
 
