@@ -2,6 +2,8 @@
 
 Enrollsy Archive is a desktop app that keeps a private, local copy of everything your child's school posts to your Enrollsy parent timeline: photos, videos, notes and daily reports. It works with any school that uses Enrollsy, checks for new posts on a schedule, and keeps working on your own computer even if the school stops using Enrollsy.
 
+Website and downloads: https://harrisonhjones.github.io/enrollsy-archive/
+
 This is an unofficial tool. It is not made by, affiliated with, or endorsed by Enrollsy.
 
 ## Features

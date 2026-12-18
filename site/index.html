@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Enrollsy Archive: keep your child's school photos and posts</title>
+  <meta name="description" content="A free desktop app that keeps a private copy of everything your child's school posts to Enrollsy: photos, videos, notes and daily reports.">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="site.css">
+  <script src="download.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <div class="wrap top-row">
+    <a class="brand" href="#"><img src="favicon.svg" alt="" width="28" height="28">Enrollsy Archive</a>
+    <nav>
+      <a href="#features">Features</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#download">Download</a>
+      <a href="https://github.com/harrisonhjones/enrollsy-archive">GitHub</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="hero wrap">
+    <div class="hero-text">
+      <h1>Keep every photo your child's school posts.</h1>
+      <p class="lead">Enrollsy Archive is a free desktop app that saves a private copy of everything your school posts to your Enrollsy parent timeline: photos, videos, notes and daily reports. It checks for new posts on its own, and your copy stays on your computer even if the school stops using Enrollsy.</p>
+      <div class="cta" data-download>
+        <a class="btn btn-primary" data-primary href="#download">Download</a>
+        <span class="muted small" data-version>Free and open source · Windows, macOS and Linux</span>
+      </div>
+      <p class="muted small">An unofficial tool. It is not made by, affiliated with, or endorsed by Enrollsy.</p>
+    </div>
+    <figure class="shot shot-hero">
+      <img src="screenshots/home.png" alt="The app's home screen: one card per child, with photo, video, note and daily-report counts" width="1180" height="780">
+    </figure>
+  </section>
+
+  <section id="features" class="band">
+    <div class="wrap">
+      <h2>What it does</h2>
+      <div class="features">
+        <div class="feature">
+          <h3>Everything, saved as files</h3>
+          <p>Photos, videos, notes and daily reports go into ordinary folders, one per child and month, with a readable timeline. Open them with any app, back them up however you like.</p>
+        </div>
+        <div class="feature">
+          <h3>Picks up new posts on its own</h3>
+          <p>It lives in the system tray and checks every few hours, so nothing is missed. It can tell you when new photos and videos arrive, and can start when you sign in.</p>
+        </div>
+        <div class="feature">
+          <h3>Browse by child</h3>
+          <p>Each child gets a feed of their posts and a photo and video gallery by month, with naps, meals, check-ins and teachers' notes alongside.</p>
+        </div>
+        <div class="feature">
+          <h3>Photo details kept</h3>
+          <p>Who posted each photo, its caption and the class are written into the photo itself, so your other photo apps show them. Optional.</p>
+        </div>
+        <div class="feature">
+          <h3>Set up in a minute</h3>
+          <p>Find your school by its Enrollsy link or name, sign in with your Enrollsy email and password, and choose the children and a folder. It works with any school that uses Enrollsy.</p>
+        </div>
+        <div class="feature">
+          <h3>Keeps itself up to date</h3>
+          <p>New versions install quietly in the background and switch over when the window is closed. You can turn that off and update with one click instead.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="wrap gallery">
+    <h2>A look inside</h2>
+    <p class="muted">These screenshots use the app's demo mode: the school, children and pictures are made up.</p>
+    <div class="shots">
+      <figure class="shot"><img src="screenshots/child-photos.png" alt="A child's photos, grouped by month" loading="lazy" width="1180" height="780"><figcaption>Photos and videos, by month</figcaption></figure>
+      <figure class="shot"><img src="screenshots/child-timeline.png" alt="A child's timeline of naps, meals, check-ins and notes" loading="lazy" width="1180" height="780"><figcaption>The whole timeline</figcaption></figure>
+      <figure class="shot"><img src="screenshots/settings.png" alt="The settings screen" loading="lazy" width="1180" height="780"><figcaption>Settings</figcaption></figure>
+    </div>
+    <h3 class="steps-title">Setup, step by step</h3>
+    <div class="shots shots-4">
+      <figure class="shot"><img src="screenshots/setup-1-school.png" alt="Step 1: find your school" loading="lazy" width="1180" height="780"><figcaption>1. Find your school</figcaption></figure>
+      <figure class="shot"><img src="screenshots/setup-2-sign-in.png" alt="Step 2: sign in" loading="lazy" width="1180" height="780"><figcaption>2. Sign in</figcaption></figure>
+      <figure class="shot"><img src="screenshots/setup-3-folder.png" alt="Step 3: choose a folder" loading="lazy" width="1180" height="780"><figcaption>3. Choose a folder</figcaption></figure>
+      <figure class="shot"><img src="screenshots/setup-4-children.png" alt="Step 4: choose your children" loading="lazy" width="1180" height="780"><figcaption>4. Choose your children</figcaption></figure>
+    </div>
+  </section>
+
+  <section id="privacy" class="band">
+    <div class="wrap two-col">
+      <div>
+        <h2>Private by design</h2>
+        <p>Your photos and posts stay on your computer. Your Enrollsy password is kept in your computer's own keychain (Windows Credential Manager, macOS Keychain or the Linux Secret Service), never in a file.</p>
+        <p>The app only reads from Enrollsy, apart from signing in, and it pauses between requests to be gentle with the school's servers.</p>
+      </div>
+      <div>
+        <h2>What it sends</h2>
+        <p>Apart from talking to Enrollsy and asking GitHub for updates, the app sends an anonymous usage report once a day, and reports unexpected errors. A report holds a random install ID, the app version, your system, your school's Enrollsy ID and counts in rough ranges. It never includes names, your email, photos or posts.</p>
+        <p>Reports are on by default. Settings → Privacy turns them off and shows exactly what's sent. Feedback you write is sent only when you click Send.</p>
+        <p><a href="https://github.com/harrisonhjones/enrollsy-archive#privacy">Full privacy details</a></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="download" class="wrap download">
+    <h2>Download</h2>
+    <p class="muted" data-version-line>The latest version, for your computer:</p>
+    <div class="platforms">
+      <a class="platform" data-os="windows" href="https://github.com/harrisonhjones/enrollsy-archive/releases/latest/download/enrollsy-archive_windows_amd64.zip"><strong>Windows</strong><span>64-bit · .zip</span></a>
+      <a class="platform" data-os="mac-arm" href="https://github.com/harrisonhjones/enrollsy-archive/releases/latest/download/Enrollsy-Archive-macOS-arm64.app.zip"><strong>macOS</strong><span>Apple silicon (M1 and later) · .zip</span></a>
+      <a class="platform" data-os="mac-intel" href="https://github.com/harrisonhjones/enrollsy-archive/releases/latest/download/Enrollsy-Archive-macOS-amd64.app.zip"><strong>macOS</strong><span>Intel · .zip</span></a>
+      <a class="platform" data-os="linux" href="https://github.com/harrisonhjones/enrollsy-archive/releases/latest/download/enrollsy-archive_linux_amd64.zip"><strong>Linux</strong><span>64-bit · .zip</span></a>
+    </div>
+    <div class="notes">
+      <h3>Before you open it</h3>
+      <p>Unzip the download and open the app. The app isn't code-signed yet, so your computer may warn you the first time:</p>
+      <ul>
+        <li><strong>Windows:</strong> if SmartScreen says the app is from an unknown publisher, choose <em>More info</em>, then <em>Run anyway</em>.</li>
+        <li><strong>macOS:</strong> if it won't open, right-click the app and choose <em>Open</em>, or allow it in System Settings → Privacy &amp; Security.</li>
+        <li><strong>Linux:</strong> needs GTK 4 and WebKitGTK 6.0 (on Ubuntu 24.04 and later: <code>sudo apt install libgtk-4-1 libwebkitgtk-6.0-4</code>).</li>
+      </ul>
+      <p class="muted small">Older versions, a command-line edition and checksums are on the <a href="https://github.com/harrisonhjones/enrollsy-archive/releases">releases page</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <div class="wrap foot-row">
+    <span>Enrollsy Archive · MIT license · <a href="https://github.com/harrisonhjones/enrollsy-archive">Source on GitHub</a></span>
+    <span class="muted">Unofficial; not affiliated with Enrollsy.</span>
+  </div>
+</footer>
+</body>
+</html>
