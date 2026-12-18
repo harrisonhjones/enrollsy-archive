@@ -8,6 +8,7 @@
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="site.css">
   <script src="download.js" defer></script>
+  <script src="carousel.js" defer></script>
 </head>
 <body>
 <header class="top">
@@ -33,8 +34,25 @@
       </div>
       <p class="muted small">An unofficial tool. It is not made by, affiliated with, or endorsed by Enrollsy.</p>
     </div>
-    <figure class="shot shot-hero">
-      <img src="screenshots/home.png" alt="The app's home screen: one card per child, with photo, video, note and daily-report counts" width="1180" height="780">
+    <figure class="carousel" data-carousel aria-roledescription="carousel" aria-label="Screenshots of the app">
+      <div class="slides">
+        <img class="slide is-active" src="screenshots/home.png" width="1180" height="780"
+             alt="The home screen: one card per child, with photo, video, note and daily-report counts"
+             data-caption="Your children at a glance, with what's been saved for each">
+        <img class="slide" src="screenshots/child-photos.png" width="1180" height="780" loading="lazy"
+             alt="A child's photos and videos, grouped by month"
+             data-caption="Every photo and video, by month">
+        <img class="slide" src="screenshots/child-timeline.png" width="1180" height="780" loading="lazy"
+             alt="A child's timeline of check-ins, meals, naps and teachers' notes"
+             data-caption="The whole timeline: check-ins, meals, naps and teachers' notes">
+        <img class="slide" src="screenshots/settings.png" width="1180" height="780" loading="lazy"
+             alt="The settings screen"
+             data-caption="Settings: children, folder, schedule, notifications and privacy">
+      </div>
+      <figcaption class="carousel-bar">
+        <span class="carousel-caption" aria-live="polite" data-caption-text>Your children at a glance, with what's been saved for each</span>
+        <span class="carousel-controls" data-controls hidden></span>
+      </figcaption>
     </figure>
   </section>
 
@@ -71,14 +89,8 @@
   </section>
 
   <section class="wrap gallery">
-    <h2>A look inside</h2>
-    <p class="muted">These screenshots use the app's demo mode: the school, children and pictures are made up.</p>
-    <div class="shots">
-      <figure class="shot"><img src="screenshots/child-photos.png" alt="A child's photos, grouped by month" loading="lazy" width="1180" height="780"><figcaption>Photos and videos, by month</figcaption></figure>
-      <figure class="shot"><img src="screenshots/child-timeline.png" alt="A child's timeline of naps, meals, check-ins and notes" loading="lazy" width="1180" height="780"><figcaption>The whole timeline</figcaption></figure>
-      <figure class="shot"><img src="screenshots/settings.png" alt="The settings screen" loading="lazy" width="1180" height="780"><figcaption>Settings</figcaption></figure>
-    </div>
-    <h3 class="steps-title">Setup, step by step</h3>
+    <h2>Setup, step by step</h2>
+    <p class="muted">All the screenshots on this page come from the app's demo mode: the school, children and pictures are made up.</p>
     <div class="shots shots-4">
       <figure class="shot"><img src="screenshots/setup-1-school.png" alt="Step 1: find your school" loading="lazy" width="1180" height="780"><figcaption>1. Find your school</figcaption></figure>
       <figure class="shot"><img src="screenshots/setup-2-sign-in.png" alt="Step 2: sign in" loading="lazy" width="1180" height="780"><figcaption>2. Sign in</figcaption></figure>
