@@ -17,7 +17,7 @@ import (
 const MaxFeedback = 5000
 
 // ErrNoKey means this build can't send anything to PostHog.
-var ErrNoKey = errors.New("this copy of the app can't send feedback: it wasn't built with a PostHog key")
+var ErrNoKey = errors.New("cannot send feedback: missing API key")
 
 // SendFeedback sends a message the user typed as a "feedback" event, with
 // the app version and operating system, and the signed-in account's email
